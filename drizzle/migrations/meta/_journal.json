@@ -1,0 +1,97 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796508351399,
+      "tag": "0000_create_profiles_and_bank_connections",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796510551089,
+      "tag": "0001_secretary_features_p0_p1",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796513630246,
+      "tag": "0002_admin_panel_visits_and_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796517121275,
+      "tag": "0003_statement_uploads",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796517742680,
+      "tag": "0004_feature_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796518213893,
+      "tag": "0005_profile_fixed_daily_limit",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796597435489,
+      "tag": "0006_remodel_cuts_goals_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796598095990,
+      "tag": "0007_goal_leftover_month",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796600655124,
+      "tag": "0008_deprecate_old_features",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796603675688,
+      "tag": "0009_large_statement_files",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796604607810,
+      "tag": "0010_statement_facts",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796781245822,
+      "tag": "0011_panel_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796781695418,
+      "tag": "0012_pluggy_bank_link",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+ALTER TABLE public.profiles ADD COLUMN fixed_daily_limit numeric;
+ALTER TABLE public.profiles ADD CONSTRAINT profiles_fixed_daily_limit_positive CHECK (fixed_daily_limit IS NULL OR (fixed_daily_limit > 0 AND fixed_daily_limit <= 1000000));
