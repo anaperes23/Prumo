@@ -29,6 +29,7 @@ const accountsSchema = z.object({
   results: z.array(z.object({
     id: z.string(),
     type: z.string(),
+    subtype: z.string().nullish(),
     name: z.string().nullish(),
     marketingName: z.string().nullish(),
     number: z.string().nullish(),
@@ -94,10 +95,17 @@ async function readItem(key: string, itemId: string): Promise<Item | null> {
 async function readAccounts(key: string, itemId: string): Promise<Array<LinkedAccount>> {
   const reply = await call({ method: "GET", path: `/accounts?itemId=${encodeURIComponent(itemId)}`, key, body: null });
   return accept(reply, "ler as contas", accountsSchema).results.map((account) => ({
-    id: account.id, type: account.type, name: account.name ?? null, marketingName: account.marketingName ?? null,
+    id: account.id, type: account.subtype ?? account.type, name: account.name ?? null, marketingName: account.marketingName ?? null,
     number: account.number ?? null, balance: account.balance ?? null,
     creditLimit: account.creditData?.creditLimit ?? null, dueDate: account.creditData?.balanceDueDate ?? null,
   }));
+}
+
+async function readInvestments(key: string, itemId: string): Promise<Array<{ id: string; name: string; type: string; balance: number | null; amountOriginal: number | null }>> {
+  const reply = await call({ method: "GET", path: `/investments?itemId=${encodeURIComponent(itemId)}`, key, body: null });
+  if (reply.status >= FIRST_FAILURE) { console.log("[pluggy] investments status", reply.status); return []; }
+  const parsed = z.object({ results: z.array(z.object({ id: z.string(), name: z.string().nullish(), type: z.string(), balance: z.number().nullish(), amountOriginal: z.number().nullish() })) }).parse(JSON.parse(reply.text));
+  return parsed.results.map((inv) => ({ id: inv.id, name: inv.name ?? "Investimento", type: inv.type, balance: inv.balance ?? null, amountOriginal: inv.amountOriginal ?? null }));
 }
 
 interface AccountSync {
@@ -125,7 +133,7 @@ async function saveAccountOnly(input: AccountSync): Promise<number> {
 async function syncAccount(input: AccountSync): Promise<number> {
   console.log("[pluggy] syncAccount start", input.account.id, input.kind);
   const from = new Date(Date.now() - HISTORY_DAYS * DAY_MS).toISOString().slice(0, DAY_LENGTH);
-  const reply = await call({ method: "GET", path: `/transactions?accountId=${encodeURIComponent(input.account.id)}&from=${from}&pageSize=${String(PAGE_SIZE)}`, key: input.key, body: null });
+  const reply = await call({ method: "GET", path: `/v2/transactions?accountId=${encodeURIComponent(input.account.id)}&dateFrom=${from}&pageSize=${String(PAGE_SIZE)}`, key: input.key, body: null });
   console.log("[pluggy] transactions status", reply.status);
   if (reply.status === 410 || reply.status === 404) {
     console.log("[pluggy] no transactions, saving account only");
@@ -201,6 +209,8 @@ export async function syncItem(itemId: string, expectedUserId: string | null): P
   }
   const kept = accounts.flatMap((account) => { const kind = accountKind(account.type); return kind === null ? [] : [{ account, kind }]; });
   console.log("[pluggy] kept", kept.length);
+  const investments = await readInvestments(key, itemId);
+  console.log("[pluggy] investments", investments.length, investments.map((i) => i.type));
   const counts = await Promise.all(kept.map(({ account, kind }) => syncAccount({ key, itemId, userId, bankCode: item.bankCode, account, kind, today })));
   console.log("[pluggy] result", { accounts: counts.length, entries: counts.reduce((s, c) => s + c, 0) });
   return { status: "synced", accounts: counts.length, entries: counts.reduce((s, c) => s + c, 0) };
