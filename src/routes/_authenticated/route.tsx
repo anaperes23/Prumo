@@ -17,7 +17,6 @@ import {
 } from "@/lib/features";
 
 const WELCOME = "/boas-vindas";
-// The five main screens carry the tab bar; the screens opened from them carry a way back.
 const TABS: ReadonlySet<string> = new Set(["/inicio", "/poupar", "/raio-x", "/futuro", "/perfil"]);
 
 export const Route = createFileRoute("/_authenticated")({
@@ -40,7 +39,6 @@ export const Route = createFileRoute("/_authenticated")({
       context.queryClient.ensureQueryData(cutChoicesOptions(context.userId)),
       context.queryClient.ensureQueryData(featureFlagsOptions()),
     ]);
-    // After the first login the person sets up the account before anything else.
     if (profile.onboarding_done_at === null && location.pathname !== WELCOME) {
       throw redirect({ to: WELCOME });
     }
@@ -57,15 +55,17 @@ function AppShell() {
   const path = useLocation({ select: (location) => location.pathname });
   const tab = TABS.has(path);
   return (
-    <PhoneFrame
-      className={
-        tab
-          ? "pb-[calc(9.5rem+env(safe-area-inset-bottom))]"
-          : "pb-[calc(5.5rem+env(safe-area-inset-bottom))]"
-      }
-    >
-      <Outlet />
+    <>
+      <PhoneFrame
+        className={
+          tab
+            ? "pb-[calc(9.5rem+env(safe-area-inset-bottom))]"
+            : "pb-[calc(5.5rem+env(safe-area-inset-bottom))]"
+        }
+      >
+        <Outlet />
+      </PhoneFrame>
       {tab ? <BottomNav /> : null}
-    </PhoneFrame>
+    </>
   );
 }
