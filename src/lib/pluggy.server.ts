@@ -91,8 +91,6 @@ async function call(input: Call): Promise<Reply> {
   return { status: response.status, text: await response.text() };
 }
 
-// Stops on a failure and reads the answer in the shape the app expects. The message carries
-// only the status: what Pluggy wrote back stays out of errors and logs.
 function accept<Output>(reply: Reply, what: string, schema: z.ZodType<Output>): Output {
   if (reply.status >= FIRST_FAILURE) {
     throw new Error(`A Pluggy respondeu ${String(reply.status)} ao ${what}.`);
@@ -100,14 +98,12 @@ function accept<Output>(reply: Reply, what: string, schema: z.ZodType<Output>): 
   return schema.parse(JSON.parse(reply.text));
 }
 
-// True when both keys of the Pluggy account are saved in the project.
 export function isBankLinkReady(): boolean {
   const id = process.env["PLUGGY_CLIENT_ID"] ?? "";
   const secret = process.env["PLUGGY_CLIENT_SECRET"] ?? "";
   return id !== "" && secret !== "";
 }
 
-// Pluggy trades the two keys for a short-lived one that every other call carries.
 async function apiKey(): Promise<string> {
   if (!isBankLinkReady()) {
     throw new Error("As chaves da Pluggy não estão configuradas.");
@@ -124,8 +120,6 @@ async function apiKey(): Promise<string> {
   return accept(reply, "entrar", keySchema).apiKey;
 }
 
-// The token that opens the connection window for one signed-in person. It is tied to the account,
-// so the bank connected with it can only ever belong to that account.
 export async function createConnectToken(userId: string): Promise<string> {
   const key = await apiKey();
   const reply = await call({
@@ -188,8 +182,6 @@ interface AccountSync {
   readonly today: string;
 }
 
-// Saves one account or card: its facts, then its movements. Running it again updates the same
-// rows, so a notice that arrives twice never doubles a movement.
 async function syncAccount(input: AccountSync): Promise<number> {
   const from = new Date(Date.now() - HISTORY_DAYS * DAY_MS).toISOString().slice(0, DAY_LENGTH);
   const reply = await call({
@@ -265,7 +257,6 @@ async function syncAccount(input: AccountSync): Promise<number> {
     if (entries.error !== null) {
       throw new Error(entries.error.message);
     }
-    // What is older than the window read now leaves, so a connection never grows without end.
     const oldest = lines.at(-1)?.date ?? from;
     await supabaseAdmin
       .from("statement_entries")
@@ -285,8 +276,6 @@ async function syncAccount(input: AccountSync): Promise<number> {
 }
 
 export interface BankSync {
-  // "missing": Pluggy has no such connection. "refused": it belongs to nobody in this app, or
-  // to someone other than the person asking.
   readonly status: "synced" | "missing" | "refused";
   readonly accounts: number;
   readonly entries: number;
@@ -306,9 +295,6 @@ async function isAccountHolder(userId: string): Promise<boolean> {
   return error === null && data !== null;
 }
 
-// Brings a connection's accounts, cards and movements into the account that made it. The owner is
-// always the one Pluggy recorded when the connection window was opened, never one sent by a caller;
-// `expectedUserId` is the signed-in person when there is one, and must be that same owner.
 export async function syncItem(itemId: string, expectedUserId: string | null): Promise<BankSync> {
   const key = await apiKey();
   const item = await readItem(key, itemId);
@@ -323,7 +309,19 @@ export async function syncItem(itemId: string, expectedUserId: string | null): P
     return { status: "refused", ...NOT_SYNCED };
   }
   const today = toIsoDate(new Date());
-  const accounts = await readAccounts(key, itemId);
+
+  // Pluggy may still be collecting accounts right after the widget closes. Retry a few times.
+  let accounts: Array<LinkedAccount> = [];
+  for (let attempt = 0; attempt < 4; attempt++) {
+    accounts = await readAccounts(key, itemId);
+    if (accounts.length > 0) {
+      break;
+    }
+    if (attempt < 3) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+    }
+  }
+
   const kept = accounts.flatMap((account) => {
     const kind = accountKind(account.type);
     return kind === null ? [] : [{ account, kind }];
@@ -375,8 +373,6 @@ async function forget(itemId: string, userId: string | null): Promise<number> {
   return data.length;
 }
 
-// The person disconnects a bank: Pluggy stops reading it and its accounts leave the app.
-// Only a connection saved in the person's own account can be removed.
 export async function removeItem(itemId: string, userId: string): Promise<boolean> {
   const own = await supabaseAdmin
     .from("statement_uploads")
@@ -401,16 +397,12 @@ export async function removeItem(itemId: string, userId: string): Promise<boolea
   return true;
 }
 
-// Pluggy says a connection was deleted on its side. It is only believed after Pluggy itself
-// confirms the connection is gone.
 export async function dropDeletedItem(itemId: string): Promise<number> {
   const key = await apiKey();
   const item = await readItem(key, itemId);
   return item === null ? forget(itemId, null) : 0;
 }
 
-// When an account is deleted, its connections are closed at Pluggy too. Never throws: the
-// deletion of the account must not stop because Pluggy is away.
 export async function closeUserItems(userId: string): Promise<void> {
   try {
     const { data } = await supabaseAdmin
