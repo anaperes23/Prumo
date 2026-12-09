@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { createPortal } from "react-dom";
 import type { ReactElement } from "react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -74,11 +75,22 @@ function ConnectionWindow(props: ConnectionWindowProps): ReactElement {
     };
   }, [token]);
 
-  return (
+  return createPortal(
     <div
       ref={container}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4"
-    />
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 2147483647,
+        width: "100vw",
+        height: "100vh",
+        background: "rgba(0,0,0,0.45)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    />,
+    document.body,
   );
 }
 
