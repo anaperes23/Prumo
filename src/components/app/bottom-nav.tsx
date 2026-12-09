@@ -34,25 +34,21 @@ export function BottomNav(): ReactElement {
   return (
     <nav className="sticky bottom-0 z-40 mx-auto flex w-full max-w-[460px] border-t border-white/30 bg-white/40 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl">
       <Link to="/inicio" className={ITEM}>
-        <Tab icon={House} label="Início" active={true} />
+        {({ isActive }) => <Tab icon={House} label="Início" active={isActive} />}
       </Link>
       {isFeatureVisible(features, "poupar") ? (
         <Link to="/poupar" className={ITEM}>
-          <Tab icon={Coins} label="Poupar" active={false} />
+          {({ isActive }) => <Tab icon={Coins} label="Poupar" active={isActive} />}
         </Link>
       ) : null}
-      {isFeatureVisible(features, "raio-x") ? (
-        <Link to="/raio-x" className={ITEM}>
-          <Tab icon={Search} label="Raio-X" active={false} />
-        </Link>
-      ) : null}
-      {isFeatureVisible(features, "futuro") ? (
-        <Link to="/futuro" className={ITEM}>
-          <Tab icon={TrendingUp} label="Futuro" active={false} />
-        </Link>
-      ) : null}
+      <Link to="/raio-x" className={ITEM}>
+        {({ isActive }) => <Tab icon={Search} label="Raio-X" active={isActive} />}
+      </Link>
+      <Link to="/futuro" className={ITEM}>
+        {({ isActive }) => <Tab icon={TrendingUp} label="Futuro" active={isActive} />}
+      </Link>
       <Link to="/perfil" className={ITEM}>
-        <Tab icon={UserRound} label="Perfil" active={false} />
+        {({ isActive }) => <Tab icon={UserRound} label="Perfil" active={isActive} />}
       </Link>
     </nav>
   );
