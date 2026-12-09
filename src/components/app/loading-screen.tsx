@@ -2,35 +2,37 @@ import type { ReactElement } from "react";
 
 import { LogoMark } from "@/components/app/logo";
 
-// Full-screen professional loading state: brand primary, centered logo,
-// concentric pulse rings and a soft rotating halo.
+// Liquid Glass loading screen: frosted translucent layers, soft blur,
+// brand primary tint and centered logo.
 export function LoadingScreen(): ReactElement {
   return (
     <div
       role="status"
       aria-label="Carregando"
-      className="fixed inset-0 z-[200] grid place-items-center overflow-hidden bg-primary"
+      className="fixed inset-0 z-[200] grid place-items-center overflow-hidden bg-primary/90 backdrop-blur-2xl"
     >
-      {/* Soft radial glow behind the logo */}
-      <div className="pointer-events-none absolute size-[420px] rounded-full bg-primary-foreground/10 blur-3xl" />
+      {/* Ambient liquid blobs */}
+      <div className="pointer-events-none absolute -left-20 top-10 size-72 rounded-full bg-primary-foreground/20 blur-3xl" />
+      <div className="pointer-events-none absolute -right-16 bottom-10 size-80 rounded-full bg-primary-foreground/15 blur-3xl" />
 
+      {/* Glass card */}
       <div className="relative grid place-items-center">
-        {/* Expanding pulse rings */}
-        <span className="absolute size-32 animate-ping rounded-full bg-primary-foreground/20 [animation-duration:2.4s]" />
-        <span className="absolute size-44 animate-ping rounded-full bg-primary-foreground/10 [animation-duration:2.4s] [animation-delay:0.6s]" />
+        {/* Expanding soft rings */}
+        <span className="absolute size-40 animate-ping rounded-full border border-white/20 bg-white/5 [animation-duration:2.8s]" />
+        <span className="absolute size-52 animate-ping rounded-full border border-white/10 bg-white/5 [animation-duration:2.8s] [animation-delay:0.7s]" />
 
-        {/* Rotating dashed halo */}
-        <span className="absolute size-36 animate-spin rounded-full border-2 border-dashed border-primary-foreground/40 [animation-duration:8s]" />
-
-        {/* Logo */}
-        <LogoMark className="relative z-10 size-20 drop-shadow-lg" />
+        {/* Frosted glass panel */}
+        <div className="relative z-10 grid size-36 place-items-center rounded-[2rem] border border-white/30 bg-white/10 shadow-2xl shadow-black/10 backdrop-blur-xl">
+          <div className="absolute inset-0 rounded-[2rem] bg-gradient-to-br from-white/20 to-transparent" />
+          <LogoMark className="relative size-16 drop-shadow-md" />
+        </div>
       </div>
 
-      {/* Progress dots */}
-      <div className="absolute bottom-16 flex gap-2">
-        <span className="size-2 animate-bounce rounded-full bg-primary-foreground [animation-delay:0ms]" />
-        <span className="size-2 animate-bounce rounded-full bg-primary-foreground [animation-delay:150ms]" />
-        <span className="size-2 animate-bounce rounded-full bg-primary-foreground [animation-delay:300ms]" />
+      {/* Glass dots */}
+      <div className="absolute bottom-16 flex gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 backdrop-blur-md">
+        <span className="size-2 animate-bounce rounded-full bg-white [animation-delay:0ms]" />
+        <span className="size-2 animate-bounce rounded-full bg-white [animation-delay:150ms]" />
+        <span className="size-2 animate-bounce rounded-full bg-white [animation-delay:300ms]" />
       </div>
     </div>
   );
