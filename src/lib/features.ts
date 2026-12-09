@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import type { Lookup } from "@/lib/account";
+import { writeBalanceCache } from "@/lib/finance/balance-cache";
 import type { FeatureFlags } from "@/lib/shortcuts";
 import { DEFAULT_FEATURES, resolveFeatures } from "@/lib/shortcuts";
 
@@ -57,7 +58,21 @@ export function statementUploadsOptions(userId: string): Lookup<Array<StatementU
         .eq("user_id", userId)
         .order("created_at", { ascending: false });
       check(error);
-      return data ?? [];
+      const rows = data ?? [];
+      // Keep a local snapshot so the next visit can show balances instantly.
+      writeBalanceCache(
+        userId,
+        rows
+          .filter((row) => row.closing_balance !== null || row.invoice_total !== null)
+          .map((row) => ({
+            bankCode: row.bank_code,
+            kind: row.kind === "fatura" ? "fatura" : "conta",
+            amount: row.kind === "fatura" ? (row.invoice_total ?? 0) : (row.closing_balance ?? 0),
+            date: row.kind === "fatura" ? row.due_date : row.balance_date,
+            label: row.file_name,
+          })),
+      );
+      return rows;
     },
   };
 }
