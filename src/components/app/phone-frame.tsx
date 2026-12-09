@@ -12,7 +12,7 @@ export function PhoneFrame({ children, className }: PhoneFrameProps): ReactEleme
     <div className="min-h-dvh bg-mesa">
       <div
         className={cn(
-          "relative mx-auto min-h-dvh w-full max-w-[460px] overflow-x-clip bg-background/80 pt-[env(safe-area-inset-top)] shadow-app backdrop-blur-xl",
+          "relative mx-auto min-h-dvh w-full max-w-[460px] bg-background/80 pt-[env(safe-area-inset-top)] shadow-app backdrop-blur-xl",
           className,
         )}
       >
