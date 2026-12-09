@@ -61,7 +61,6 @@ function Spending() {
   const source = readSource(search.fonte);
   const entries = fromSource(finance.entries, source);
 
-  // The chart ends in the last month that is over, unless only this month has anything yet.
   const full = lastFullMonth(finance.today);
   const current = monthKeyOf(toIsoDate(finance.today));
   const last = inMonth(finance.entries, full).length === 0 ? current : full;
@@ -176,6 +175,30 @@ function Spending() {
             </li>
           ))}
         </ul>
+
+        <div className="mt-6">
+          <h2 className="mb-2 text-sm font-semibold text-muted-foreground">Contas e cartões</h2>
+          {finance.banks.map((bank) => (
+            <div key={bank.code} className="mb-3 rounded-card border border-border bg-card p-3">
+              <div className="flex justify-between">
+                <span className="font-semibold">{bank.name}</span>
+                <span className="money">{formatMoney(bank.balance)}</span>
+              </div>
+              <div className="mt-1 text-xs text-muted-foreground">
+                {bank.hasAccount ? "Conta" : ""}{bank.hasAccount && bank.hasCard ? " · " : ""}{bank.hasCard ? "Cartão" : ""}
+              </div>
+            </div>
+          ))}
+          {finance.cards.map((card) => (
+            <div key={card.uploadId} className="mb-3 rounded-card border border-border bg-card p-3">
+              <div className="flex justify-between">
+                <span className="font-semibold">{card.name}</span>
+                <span className="money">{formatMoney(card.invoice)}</span>
+              </div>
+              <div className="mt-1 text-xs text-muted-foreground">Cartão de crédito</div>
+            </div>
+          ))}
+        </div>
 
         <div className="mt-4 flex justify-between gap-4 border-t border-border pt-4 text-[15px]">
           <Link to="/gastos" search={{ mes: selected }} className={LINK}>
