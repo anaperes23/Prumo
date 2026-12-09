@@ -105,11 +105,32 @@ interface AccountSync {
   readonly account: LinkedAccount; readonly kind: StatementKind; readonly today: string;
 }
 
+async function saveAccountOnly(input: AccountSync): Promise<number> {
+  const facts = cleanFacts(accountFacts(input.account, input.today), input.kind, input.today);
+  const known = await supabaseAdmin.from("statement_uploads").select("id").eq("user_id", input.userId).eq("pluggy_account_id", input.account.id).maybeSingle();
+  if (known.error !== null) throw new Error(known.error.message);
+  const saved = await supabaseAdmin.from("statement_uploads").upsert({
+    user_id: input.userId, bank_code: input.bankCode, kind: input.kind,
+    file_name: accountLabel(input.account, input.kind), pluggy_item_id: input.itemId, pluggy_account_id: input.account.id,
+    closing_balance: facts.closingBalance, balance_date: facts.balanceDate, invoice_total: facts.invoiceTotal,
+    due_date: facts.dueDate, card_limit: facts.cardLimit, card_name: facts.cardName, card_last_digits: facts.cardLastDigits,
+  }, { onConflict: "user_id,pluggy_account_id" }).select("id").single();
+  if (saved.error !== null) throw new Error(saved.error.message);
+  if (known.data === null) {
+    await sendPanelEvent({ type: "statement.added", userId: input.userId, bankCode: input.bankCode, fileKind: input.kind });
+  }
+  return 0;
+}
+
 async function syncAccount(input: AccountSync): Promise<number> {
   console.log("[pluggy] syncAccount start", input.account.id, input.kind);
   const from = new Date(Date.now() - HISTORY_DAYS * DAY_MS).toISOString().slice(0, DAY_LENGTH);
   const reply = await call({ method: "GET", path: `/transactions?accountId=${encodeURIComponent(input.account.id)}&from=${from}&pageSize=${String(PAGE_SIZE)}`, key: input.key, body: null });
   console.log("[pluggy] transactions status", reply.status);
+  if (reply.status === 410 || reply.status === 404) {
+    console.log("[pluggy] no transactions, saving account only");
+    return saveAccountOnly(input);
+  }
   const movements = accept(reply, "ler os lançamentos", movementsSchema).results.map((movement) => ({
     id: movement.id, date: movement.date, description: movement.description ?? null,
     amount: movement.amount, type: movement.type, status: movement.status ?? null, category: movement.category ?? null,
