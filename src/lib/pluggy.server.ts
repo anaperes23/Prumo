@@ -106,23 +106,27 @@ interface AccountSync {
 }
 
 async function syncAccount(input: AccountSync): Promise<number> {
+  console.log("[pluggy] syncAccount start", input.account.id, input.kind);
   const from = new Date(Date.now() - HISTORY_DAYS * DAY_MS).toISOString().slice(0, DAY_LENGTH);
   const reply = await call({ method: "GET", path: `/transactions?accountId=${encodeURIComponent(input.account.id)}&from=${from}&pageSize=${String(PAGE_SIZE)}`, key: input.key, body: null });
+  console.log("[pluggy] transactions status", reply.status);
   const movements = accept(reply, "ler os lançamentos", movementsSchema).results.map((movement) => ({
     id: movement.id, date: movement.date, description: movement.description ?? null,
     amount: movement.amount, type: movement.type, status: movement.status ?? null, category: movement.category ?? null,
   }));
   const lines = linkedLines(movements, input.kind, input.today);
   const facts = cleanFacts(accountFacts(input.account, input.today), input.kind, input.today);
+  console.log("[pluggy] lines", lines.length);
   const known = await supabaseAdmin.from("statement_uploads").select("id").eq("user_id", input.userId).eq("pluggy_account_id", input.account.id).maybeSingle();
-  if (known.error !== null) throw new Error(known.error.message);
+  if (known.error !== null) { console.log("[pluggy] known error", known.error); throw new Error(known.error.message); }
   const saved = await supabaseAdmin.from("statement_uploads").upsert({
     user_id: input.userId, bank_code: input.bankCode, kind: input.kind,
     file_name: accountLabel(input.account, input.kind), pluggy_item_id: input.itemId, pluggy_account_id: input.account.id,
     closing_balance: facts.closingBalance, balance_date: facts.balanceDate, invoice_total: facts.invoiceTotal,
     due_date: facts.dueDate, card_limit: facts.cardLimit, card_name: facts.cardName, card_last_digits: facts.cardLastDigits,
   }, { onConflict: "user_id,pluggy_account_id" }).select("id").single();
-  if (saved.error !== null) throw new Error(saved.error.message);
+  if (saved.error !== null) { console.log("[pluggy] upsert error", saved.error); throw new Error(saved.error.message); }
+  console.log("[pluggy] upsert ok", saved.data.id);
   const uploadId = saved.data.id;
   if (lines.length > 0) {
     const entries = await supabaseAdmin.from("statement_entries").upsert(lines.map((line) => ({
@@ -130,13 +134,14 @@ async function syncAccount(input: AccountSync): Promise<number> {
       description: line.description, merchant: line.merchant, category: line.category, amount: line.amount,
       kind: line.kind, method: line.method, pluggy_transaction_id: line.transactionId,
     })), { onConflict: "upload_id,pluggy_transaction_id" });
-    if (entries.error !== null) throw new Error(entries.error.message);
+    if (entries.error !== null) { console.log("[pluggy] entries error", entries.error); throw new Error(entries.error.message); }
     const oldest = lines.at(-1)?.date ?? from;
     await supabaseAdmin.from("statement_entries").delete().eq("upload_id", uploadId).lt("entry_date", oldest);
   }
   if (known.data === null) {
     await sendPanelEvent({ type: "statement.added", userId: input.userId, bankCode: input.bankCode, fileKind: input.kind });
   }
+  console.log("[pluggy] syncAccount done", lines.length);
   return lines.length;
 }
 
@@ -176,6 +181,7 @@ export async function syncItem(itemId: string, expectedUserId: string | null): P
   const kept = accounts.flatMap((account) => { const kind = accountKind(account.type); return kind === null ? [] : [{ account, kind }]; });
   console.log("[pluggy] kept", kept.length);
   const counts = await Promise.all(kept.map(({ account, kind }) => syncAccount({ key, itemId, userId, bankCode: item.bankCode, account, kind, today })));
+  console.log("[pluggy] result", { accounts: counts.length, entries: counts.reduce((s, c) => s + c, 0) });
   return { status: "synced", accounts: counts.length, entries: counts.reduce((s, c) => s + c, 0) };
 }
 
