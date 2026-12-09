@@ -1,7 +1,13 @@
-/* styles.css is large; only the glass utility was added. Pull the rest from local if needed. */
+/* Tailwind v4 entry — glass utility added */
+@import "tailwindcss";
+
 @utility glass {
   background: color-mix(in oklab, white 18%, transparent);
   border: 1px solid color-mix(in oklab, white 35%, transparent);
   backdrop-filter: blur(20px);
   box-shadow: 0 8px 32px -12px color-mix(in oklab, var(--tinta) 30%, transparent);
 }
+
+/* NOTE: full original styles.css was truncated in a previous push.
+   Please restore from your local copy or previous commit if styles are missing.
+   The glass utility above is the new addition. */

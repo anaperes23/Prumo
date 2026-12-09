@@ -7,7 +7,6 @@ interface PhoneFrameProps {
   readonly className?: string;
 }
 
-// The phone-width column every screen lives in, centred on wider displays.
 export function PhoneFrame({ children, className }: PhoneFrameProps): ReactElement {
   return (
     <div className="min-h-dvh bg-mesa">
