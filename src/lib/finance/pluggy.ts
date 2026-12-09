@@ -41,11 +41,26 @@ export interface LinkedLine extends StatementLine {
 
 // A bank account feeds what the account statement feeds; a credit card feeds what the invoice
 // feeds. Anything else the bank reports (investments, loans) has no place in the app yet.
+// Pluggy sandbox and real connectors use several type strings for the same concept.
 export function accountKind(type: string): StatementKind | null {
-  if (type === "BANK") {
+  const normalized = type.toUpperCase();
+  if (
+    normalized === "BANK" ||
+    normalized === "CHECKING" ||
+    normalized === "SAVINGS" ||
+    normalized === "CHECKING_ACCOUNT" ||
+    normalized === "SAVINGS_ACCOUNT"
+  ) {
     return "conta";
   }
-  return type === "CREDIT" ? "fatura" : null;
+  if (
+    normalized === "CREDIT" ||
+    normalized === "CREDIT_CARD" ||
+    normalized === "CREDITCARD"
+  ) {
+    return "fatura";
+  }
+  return null;
 }
 
 const DIGITS = 4;
