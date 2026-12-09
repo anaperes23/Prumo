@@ -191,7 +191,7 @@ function Home() {
           },
   });
   const openInvoices = finance.cards
-    .filter((card) => card.open && card.invoice > 0)
+    .filter((card) => card.open)
     .toSorted((first, second) => (first.dueDate ?? "").localeCompare(second.dueDate ?? ""));
   const nextDue = openInvoices.find((card) => card.dueDate !== null)?.dueDate ?? null;
   const invoiceTotal = openInvoices.reduce((sum, card) => sum + card.invoice, 0);
