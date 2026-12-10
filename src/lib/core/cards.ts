@@ -21,9 +21,10 @@ export interface Bill {
   readonly paid?: boolean | null;
 }
 
-// Só três situações na tela: aberta (recebendo compras), fechada (ainda sem pagamento visto) e paga
-// (pagamento ou parcelamento da fatura). Nunca "atrasada": o pagamento pode vir por outro caminho.
-export type BillStatus = "aberta" | "fechada" | "paga";
+// aberta: recebendo compras. fechada: já fechou e ainda não venceu, sem pagamento visto.
+// paga: apareceu qualquer pagamento da fatura (total, parcial, entrada ou parcelamento).
+// atrasada: já venceu e não apareceu nenhum pagamento nos dados.
+export type BillStatus = "aberta" | "fechada" | "paga" | "atrasada";
 
 // Fechamento costuma ser 7 dias antes do vencimento; o Open Finance não informa o dia.
 const DAYS_BEFORE_DUE = 7;
@@ -85,7 +86,16 @@ function shiftMonth(isoDate: string, months: number): string {
   return `${month}-${String(Math.min(Number(day), lastDay)).padStart(2, "0")}`;
 }
 
-// Regra da Pluggy: a fatura N está paga quando os pagamentos lançados até o fechamento seguinte cobrem o total.
+// Créditos no cartão que são pagamento da fatura, com os nomes que os bancos usam:
+// "pagamento", "VL FAT", "PG ENT", "crédito por parcelamento", "quitação", "entrada".
+const PAYMENT_WORDS = /pag|parcel|quit|entrada|\bfat|\bpg\b|cr[eé]dito/iu;
+
+export function isBillPayment(tx: CardTransaction): boolean {
+  return tx.amountCents < 0 && (tx.isCardPayment || PAYMENT_WORDS.test(tx.description ?? ""));
+}
+
+// Situação de uma fatura que já fechou. Qualquer pagamento visível entre o fechamento e as semanas
+// depois do vencimento deixa a fatura paga, mesmo parcial ou parcelada.
 export function billStatus(
   bill: Bill,
   payments: ReadonlyArray<CardTransaction>,
@@ -95,33 +105,17 @@ export function billStatus(
   if (closing > today) {
     return "aberta";
   }
-  if (bill.paid === true) {
+  if (bill.paid === true || bill.totalCents <= 0) {
     return "paga";
   }
-  // Conta todo crédito no cartão depois do fechamento: além de "pagamento de fatura", os bancos
-  // lançam o pagamento com outros nomes ("VL FAT", "PG ENT", "crédito por parcelamento").
-  const window = payments.filter(
-    (tx) =>
-      tx.amountCents < 0 &&
-      tx.localDate > closing &&
-      tx.localDate <= addDays(bill.dueDate, DAYS_BEFORE_DUE * 4),
+  const limit = addDays(bill.dueDate, DAYS_BEFORE_DUE * 4);
+  const paid = payments.some(
+    (tx) => isBillPayment(tx) && tx.localDate > closing && tx.localDate <= limit,
   );
-  // Fatura parcelada conta como paga: a dívida virou parcelas nas próximas faturas.
-  if (window.some((tx) => /parcelamento|parcelad/iu.test(tx.description ?? ""))) {
+  if (paid) {
     return "paga";
   }
-  const paid = payments
-    .filter(
-      (tx) =>
-        tx.amountCents < 0 &&
-        tx.localDate > closing &&
-        tx.localDate <= addDays(bill.dueDate, DAYS_BEFORE_DUE * 4),
-    )
-    .reduce((sum, tx) => sum + Math.abs(tx.amountCents), 0);
-  if (paid >= bill.totalCents) {
-    return "paga";
-  }
-  return "fechada";
+  return bill.dueDate < today ? "atrasada" : "fechada";
 }
 
 export interface LimitUsage {

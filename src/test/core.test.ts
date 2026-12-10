@@ -159,10 +159,15 @@ describe("cartões", () => {
         "2026-12-13",
       ),
     ).toBe("paga");
-    expect(billStatus(bill, [], "2026-12-16")).toBe("fechada");
+    expect(billStatus(bill, [], "2026-12-13")).toBe("fechada");
+    expect(billStatus(bill, [], "2026-12-16")).toBe("atrasada");
     // Pagamento lançado com outro nome (sem a marca de pagamento de fatura) também conta.
     expect(
-      billStatus(bill, [card({ localDate: "2026-12-12", amountCents: -50_000 })], "2026-12-16"),
+      billStatus(
+        bill,
+        [card({ localDate: "2026-12-12", amountCents: -10_000, description: "VL FAT EF" })],
+        "2026-12-16",
+      ),
     ).toBe("paga");
     expect(billStatus({ ...bill, paid: true }, [], "2026-12-16")).toBe("paga");
     // Fatura parcelada conta como paga, mesmo que o crédito não cubra o total.
