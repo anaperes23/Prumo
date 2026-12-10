@@ -1,0 +1,13 @@
+# Quebras de linha sempre no padrão LF, em qualquer sistema (inclusive Windows).
+# Evita que arquivos gerados, como src/routeTree.gen.ts, apareçam como modificados.
+* text=auto eol=lf
+
+# Arquivos binários
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
