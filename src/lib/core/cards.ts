@@ -9,6 +9,7 @@ export interface CardTransaction {
   readonly isCardPayment: boolean;
   readonly installmentNumber: number | null;
   readonly totalInstallments: number | null;
+  readonly description?: string;
 }
 
 export interface Bill {
@@ -99,6 +100,16 @@ export function billStatus(
   }
   // Conta todo crédito no cartão depois do fechamento: além de "pagamento de fatura", os bancos
   // lançam o pagamento com outros nomes ("VL FAT", "PG ENT", "crédito por parcelamento").
+  const window = payments.filter(
+    (tx) =>
+      tx.amountCents < 0 &&
+      tx.localDate > closing &&
+      tx.localDate <= addDays(bill.dueDate, DAYS_BEFORE_DUE * 4),
+  );
+  // Fatura parcelada conta como paga: a dívida virou parcelas nas próximas faturas.
+  if (window.some((tx) => /parcelamento|parcelad/iu.test(tx.description ?? ""))) {
+    return "paga";
+  }
   const paid = payments
     .filter(
       (tx) =>

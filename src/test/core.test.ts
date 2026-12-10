@@ -165,6 +165,20 @@ describe("cartões", () => {
       billStatus(bill, [card({ localDate: "2026-12-12", amountCents: -50_000 })], "2026-12-16"),
     ).toBe("paga");
     expect(billStatus({ ...bill, paid: true }, [], "2026-12-16")).toBe("paga");
+    // Fatura parcelada conta como paga, mesmo que o crédito não cubra o total.
+    expect(
+      billStatus(
+        bill,
+        [
+          card({
+            localDate: "2026-12-12",
+            amountCents: -100,
+            description: "CREDITO POR PARCELAMENTO",
+          }),
+        ],
+        "2026-12-16",
+      ),
+    ).toBe("paga");
   });
   it("avisa uso alto do limite", () => {
     expect(limitUsage(100_000, 85_000, null)?.high).toBe(true);

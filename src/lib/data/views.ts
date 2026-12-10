@@ -138,6 +138,7 @@ function toCardTx(tx: TransactionRow): CardTransaction {
     isCardPayment: tx.is_card_payment,
     installmentNumber: tx.installment_number,
     totalInstallments: tx.total_installments,
+    description: tx.description,
   };
 }
 
