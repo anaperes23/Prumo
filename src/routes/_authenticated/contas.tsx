@@ -97,7 +97,9 @@ function ItemCard({ item, accounts, mine, hidden, onRenew }: ItemCardProps): Rea
   const firstName = accounts.find((account) => account.type === "BANK")?.name ?? null;
   const name =
     brand?.name ??
-    (isAggregator(item.connector_name) ? (firstName ?? "Banco") : (item.connector_name ?? "Banco"));
+    (isAggregator(item.connector_name)
+      ? (firstName ?? "Banco conectado")
+      : (item.connector_name ?? "Banco"));
 
   async function refresh(): Promise<void> {
     setBusy(true);

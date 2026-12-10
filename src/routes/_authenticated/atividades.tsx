@@ -27,7 +27,7 @@ import {
   remindersOptions,
   transactionsOptions,
 } from "@/lib/data/queries";
-import { shortDate } from "@/lib/data/views";
+import { accountBank, shortDate } from "@/lib/data/views";
 import { cn } from "@/lib/utils";
 
 const FILTERS = [
@@ -129,7 +129,13 @@ function Activities(): ReactElement {
   }, [app.userId, queryClient]);
 
   const types = new Map(accounts.map((account) => [account.id, account.type]));
-  const bankOf = new Map(items.map((item) => [item.id, item.connector_name ?? "Banco"]));
+  // Nome do banco de cada conta (Inter, Itaú…), nunca o do conector (ex.: MeuPluggy).
+  const bankOf = new Map(
+    accounts.map((account) => [
+      account.id,
+      accountBank(account, accounts, items)?.name ?? account.name ?? "Banco",
+    ]),
+  );
   const activities: Array<Activity> = rows.flatMap((tx) => {
     const kind = kindOf(tx, types);
     // Parcelas futuras que o banco já manda ficam de fora até chegar o dia delas.
@@ -145,7 +151,7 @@ function Activities(): ReactElement {
           : flow.accountType === "BANK"
             ? tx.amount_cents
             : -Math.abs(tx.amount_cents);
-    const bank = tx.item_id === null ? "Anotação" : (bankOf.get(tx.item_id) ?? "Banco");
+    const bank = tx.account_id === null ? "Anotação" : (bankOf.get(tx.account_id) ?? "Banco");
     return [{ tx, kind, cents, bank }];
   });
   const query = plain(text.trim());

@@ -4,8 +4,9 @@ import { Check, Loader2, X } from "lucide-react";
 import type { ReactElement } from "react";
 
 import { useBankConnect } from "@/components/prumo/bank-connect";
-import { BankDot, Button, Glass, Problem, Screen } from "@/components/prumo/ui";
+import { BankBadge, BankDot, Button, Glass, Problem, Screen } from "@/components/prumo/ui";
 import { supabase } from "@/integrations/supabase/client";
+import { bankFromText, isAggregator } from "@/lib/core/banks";
 import type { Product, ProductProgress } from "@/lib/core/items";
 import { productProgress } from "@/lib/core/items";
 import { registerItem } from "@/lib/data/banks.functions";
@@ -61,14 +62,27 @@ function Syncing(): ReactElement {
         .maybeSingle();
       const { data: accounts } = await supabase
         .from("accounts")
-        .select("type")
+        .select("type, name")
         .eq("item_id", itemId);
       return { item: data, accounts: accounts ?? [] };
     },
     refetchInterval: (query) => (query.state.data?.item?.status === "UPDATED" ? false : POLL_MS),
   });
   const row = item.data?.item ?? null;
-  const name = row?.connector_name ?? "Banco";
+  // MeuPluggy traz os bancos que a pessoa já tinha lá: mostra o banco, não o conector.
+  const bankNames = Array.from(
+    new Set(
+      (item.data?.accounts ?? [])
+        .filter((account) => account.type === "BANK")
+        .map((account) => bankFromText(account.name)?.name ?? account.name ?? ""),
+    ),
+  ).filter((entry) => entry !== "");
+  const name =
+    bankNames.length > 0
+      ? bankNames.join(" e ")
+      : isAggregator(row?.connector_name ?? null)
+        ? "Seu banco"
+        : (row?.connector_name ?? "Banco");
   const banks = item.data?.accounts.filter((account) => account.type === "BANK").length ?? 0;
   const cards = item.data?.accounts.filter((account) => account.type === "CREDIT").length ?? 0;
 
@@ -99,11 +113,15 @@ function Syncing(): ReactElement {
   return (
     <Screen nav={false} className="flex flex-col gap-5 px-6 pt-10">
       <div className="flex flex-col items-center gap-3 text-center">
-        <BankDot
-          name={name}
-          logo={row?.connector_logo ?? null}
-          color={row?.connector_color ?? null}
-        />
+        {isAggregator(row?.connector_name ?? null) ? (
+          <BankBadge bank={bankFromText(bankNames[0] ?? null)} name={name} />
+        ) : (
+          <BankDot
+            name={name}
+            logo={row?.connector_logo ?? null}
+            color={row?.connector_color ?? null}
+          />
+        )}
         <h1 className="font-display text-[1.75rem] font-semibold">{name} conectado</h1>
         <p className="text-sm text-claro">
           Estamos trazendo seus dados. Pode seguir para o app, a gente avisa quando terminar.
