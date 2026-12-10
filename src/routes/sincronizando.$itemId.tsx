@@ -110,17 +110,19 @@ function Syncing(): ReactElement {
         </p>
       </div>
       <Glass className="flex flex-col gap-3">
-        <Line
-          name="Titularidade conferida"
-          value={identity}
-          state={
-            row?.identity_match === "mismatch"
-              ? "erro"
-              : row?.identity_match === "match"
-                ? "pronto"
-                : "sincronizando"
-          }
-        />
+        {row === null || row.identity_match === null ? null : (
+          <Line
+            name="Titularidade conferida"
+            value={identity}
+            state={
+              row?.identity_match === "mismatch"
+                ? "erro"
+                : row?.identity_match === "match"
+                  ? "pronto"
+                  : "sincronizando"
+            }
+          />
+        )}
         {PRODUCTS.map((product) => (
           <Line
             key={product.key}

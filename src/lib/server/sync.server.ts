@@ -525,10 +525,12 @@ export async function syncItem(
   };
 
   try {
+    // Débito técnico (docs/debito-tecnico.md): a trava de CPF diferente fica desligada até
+    // PRUMO_CHECK_BANK_CPF=true. Desligada, identity_match fica vazio e o banco conta em tudo.
+    const checkCpf = process.env["PRUMO_CHECK_BANK_CPF"] === "true";
     if (
-      before === null ||
-      before.identity_match === null ||
-      before.identity_match === "unavailable"
+      checkCpf &&
+      (before === null || before.identity_match === null || before.identity_match === "unavailable")
     ) {
       await checkIdentity(itemId, owner);
     }
