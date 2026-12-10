@@ -21,9 +21,9 @@ export interface Bill {
   readonly paid?: boolean | null;
 }
 
-// "sem_confirmacao": já venceu e o Open Finance não mostrou o pagamento. Não dizemos "atrasada"
-// porque muitas vezes o pagamento sai de outra conta ou chega com outro nome.
-export type BillStatus = "aberta" | "fechada" | "paga" | "sem_confirmacao";
+// Só três situações na tela: aberta (recebendo compras), fechada (ainda sem pagamento visto) e paga
+// (pagamento ou parcelamento da fatura). Nunca "atrasada": o pagamento pode vir por outro caminho.
+export type BillStatus = "aberta" | "fechada" | "paga";
 
 // Fechamento costuma ser 7 dias antes do vencimento; o Open Finance não informa o dia.
 const DAYS_BEFORE_DUE = 7;
@@ -121,7 +121,7 @@ export function billStatus(
   if (paid >= bill.totalCents) {
     return "paga";
   }
-  return bill.dueDate < today ? "sem_confirmacao" : "fechada";
+  return "fechada";
 }
 
 export interface LimitUsage {

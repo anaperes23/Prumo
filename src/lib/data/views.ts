@@ -27,6 +27,7 @@ import { useOwners } from "@/lib/data/app-context";
 import {
   accountsOptions,
   billsOptions,
+  cardCreditsOptions,
   investmentsOptions,
   itemsOptions,
   portfolioOptions,
@@ -166,14 +167,22 @@ export function useCards(): ReadonlyArray<CardView> {
   const { data: transactions } = useSuspenseQuery(
     transactionsOptions({
       owners: transactionOwners.length > 0 ? owners : [],
-      fromDate: addDays(today, -220),
+      fromDate: addDays(today, -120),
       toDate: null,
       accountIds: cards.map((card) => card.id),
       categoryId: null,
     }),
   );
+  const { data: credits } = useSuspenseQuery(
+    cardCreditsOptions(
+      transactionOwners.length > 0 ? owners : [],
+      cards.map((card) => card.id),
+      addDays(today, -420),
+    ),
+  );
   return cards.map((account) => {
     const own = transactions.filter((tx) => tx.account_id === account.id);
+    const payments = credits.filter((tx) => tx.account_id === account.id).map((tx) => toCardTx(tx));
     const cardTx = own.map((tx) => toCardTx(tx));
     const cardBills = bills
       .filter((bill) => bill.account_id === account.id)
@@ -183,10 +192,10 @@ export function useCards(): ReadonlyArray<CardView> {
     const openCents = own.length > 0 ? fromTx : (account.balance_cents ?? 0);
     const closed = bills
       .filter((bill) => bill.account_id === account.id)
-      .map((bill) => ({ bill, status: billStatus(toBill(bill), cardTx, today) }))
+      .map((bill) => ({ bill, status: billStatus(toBill(bill), payments, today) }))
       .filter((entry) => entry.status !== "aberta");
     const item = items.find((entry) => entry.id === account.item_id);
-    const shown = currentBill(cardBills, cardTx, today, {
+    const shown = currentBill(cardBills, payments, today, {
       cents: openCents,
       closing: dates.closing,
       due: dates.due,

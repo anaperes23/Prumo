@@ -332,3 +332,29 @@ export function unreadOptions(userId: string): Lookup<number> {
     },
   };
 }
+
+// Créditos dos cartões (pagamentos, parcelamentos de fatura e estornos) de um período longo:
+// é com eles que cada fatura anterior aparece como paga.
+export function cardCreditsOptions(
+  owners: ReadonlyArray<string>,
+  accountIds: ReadonlyArray<string>,
+  fromDate: string,
+): Lookup<Array<TransactionRow>> {
+  return {
+    queryKey: ["card-credits", ownersKey(owners), accountIds.join(","), fromDate],
+    queryFn: (): Promise<Array<TransactionRow>> =>
+      owners.length === 0 || accountIds.length === 0
+        ? Promise.resolve([])
+        : rows(
+            supabase
+              .from("transactions")
+              .select("*")
+              .in("user_id", [...owners])
+              .in("account_id", [...accountIds])
+              .lt("amount_cents", 0)
+              .gte("local_date", fromDate)
+              .order("local_date", { ascending: false })
+              .limit(2000),
+          ),
+  };
+}

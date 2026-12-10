@@ -21,7 +21,6 @@ const STATUS_NAME: Readonly<Record<BillStatus, string>> = {
   aberta: "Aberta",
   fechada: "Fechada",
   paga: "Paga",
-  sem_confirmacao: "Sem confirmação",
 };
 
 function Cards(): ReactElement {

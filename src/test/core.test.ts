@@ -159,7 +159,7 @@ describe("cartões", () => {
         "2026-12-13",
       ),
     ).toBe("paga");
-    expect(billStatus(bill, [], "2026-12-16")).toBe("sem_confirmacao");
+    expect(billStatus(bill, [], "2026-12-16")).toBe("fechada");
     // Pagamento lançado com outro nome (sem a marca de pagamento de fatura) também conta.
     expect(
       billStatus(bill, [card({ localDate: "2026-12-12", amountCents: -50_000 })], "2026-12-16"),
