@@ -192,7 +192,8 @@ export function useCards(): ReadonlyArray<CardView> {
     });
     return {
       account,
-      bankName: item?.connector_name ?? "Banco",
+      // Nome do cartão como o banco manda em accounts.name; o conector (ex.: MeuPluggy) só se faltar.
+      bankName: cardName(account.name, item?.connector_name ?? null),
       color: item?.connector_color ?? null,
       openCents,
       openDue: dates.due,
@@ -353,4 +354,12 @@ export function cardColor(card: CardView): string {
   return card.color === null || card.color === ""
     ? "var(--violeta)"
     : `#${card.color.replace("#", "")}`;
+}
+
+function cardName(accountName: string | null, connectorName: string | null): string {
+  const name = (accountName ?? "").trim();
+  if (name !== "") {
+    return name;
+  }
+  return connectorName === null || connectorName.trim() === "" ? "Cartão" : connectorName;
 }
