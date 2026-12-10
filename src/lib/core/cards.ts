@@ -16,9 +16,13 @@ export interface Bill {
   readonly dueDate: string;
   readonly closingDate: string | null;
   readonly totalCents: number;
+  // O que o banco informa sobre o pagamento, quando informa.
+  readonly paid?: boolean | null;
 }
 
-export type BillStatus = "aberta" | "fechada" | "paga" | "atrasada";
+// "sem_confirmacao": já venceu e o Open Finance não mostrou o pagamento. Não dizemos "atrasada"
+// porque muitas vezes o pagamento sai de outra conta ou chega com outro nome.
+export type BillStatus = "aberta" | "fechada" | "paga" | "sem_confirmacao";
 
 // Fechamento costuma ser 7 dias antes do vencimento; o Open Finance não informa o dia.
 const DAYS_BEFORE_DUE = 7;
@@ -90,10 +94,15 @@ export function billStatus(
   if (closing > today) {
     return "aberta";
   }
+  if (bill.paid === true) {
+    return "paga";
+  }
+  // Conta todo crédito no cartão depois do fechamento: além de "pagamento de fatura", os bancos
+  // lançam o pagamento com outros nomes ("VL FAT", "PG ENT", "crédito por parcelamento").
   const paid = payments
     .filter(
       (tx) =>
-        tx.isCardPayment &&
+        tx.amountCents < 0 &&
         tx.localDate > closing &&
         tx.localDate <= addDays(bill.dueDate, DAYS_BEFORE_DUE * 4),
     )
@@ -101,7 +110,7 @@ export function billStatus(
   if (paid >= bill.totalCents) {
     return "paga";
   }
-  return bill.dueDate < today ? "atrasada" : "fechada";
+  return bill.dueDate < today ? "sem_confirmacao" : "fechada";
 }
 
 export interface LimitUsage {

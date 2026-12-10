@@ -159,7 +159,12 @@ describe("cartões", () => {
         "2026-12-13",
       ),
     ).toBe("paga");
-    expect(billStatus(bill, [], "2026-12-16")).toBe("atrasada");
+    expect(billStatus(bill, [], "2026-12-16")).toBe("sem_confirmacao");
+    // Pagamento lançado com outro nome (sem a marca de pagamento de fatura) também conta.
+    expect(
+      billStatus(bill, [card({ localDate: "2026-12-12", amountCents: -50_000 })], "2026-12-16"),
+    ).toBe("paga");
+    expect(billStatus({ ...bill, paid: true }, [], "2026-12-16")).toBe("paga");
   });
   it("avisa uso alto do limite", () => {
     expect(limitUsage(100_000, 85_000, null)?.high).toBe(true);

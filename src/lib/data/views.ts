@@ -147,6 +147,7 @@ function toBill(bill: BillRow): Bill {
     dueDate: bill.due_date,
     closingDate: bill.closing_date,
     totalCents: bill.total_cents,
+    paid: bill.paid,
   };
 }
 
@@ -164,7 +165,7 @@ export function useCards(): ReadonlyArray<CardView> {
   const { data: transactions } = useSuspenseQuery(
     transactionsOptions({
       owners: transactionOwners.length > 0 ? owners : [],
-      fromDate: addDays(today, -120),
+      fromDate: addDays(today, -220),
       toDate: null,
       accountIds: cards.map((card) => card.id),
       categoryId: null,

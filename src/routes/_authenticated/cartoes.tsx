@@ -21,7 +21,7 @@ const STATUS_NAME: Readonly<Record<BillStatus, string>> = {
   aberta: "Aberta",
   fechada: "Fechada",
   paga: "Paga",
-  atrasada: "Atrasada",
+  sem_confirmacao: "Sem confirmação",
 };
 
 function Cards(): ReactElement {
@@ -210,16 +210,7 @@ function CardDetail({
               <span>{monthName(monthOf(bill.due_date))}</span>
               <span className="flex items-center gap-2">
                 <Money cents={bill.total_cents} hidden={hidden} />
-                <span
-                  className={cn(
-                    "text-xs",
-                    status === "atrasada"
-                      ? "text-coral"
-                      : status === "paga"
-                        ? "text-lima"
-                        : "text-suave",
-                  )}
-                >
+                <span className={cn("text-xs", status === "paga" ? "text-lima" : "text-suave")}>
                   {STATUS_NAME[status]}
                 </span>
               </span>
