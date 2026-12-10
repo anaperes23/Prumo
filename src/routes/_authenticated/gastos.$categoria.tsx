@@ -52,7 +52,8 @@ function CategoryDetail(): ReactElement {
       categoryId: categoria,
     }),
   );
-  const shown = data.filter((tx) => !tx.is_card_payment && tx.status === "POSTED");
+  const today = todayInSaoPaulo();
+  const shown = data.filter((tx) => !tx.is_card_payment && tx.local_date <= today);
 
   return (
     <div className="flex flex-col">

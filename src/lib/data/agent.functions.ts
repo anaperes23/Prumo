@@ -121,6 +121,7 @@ async function monthFlows(admin: Admin, userId: string, today: string) {
   return summarizeFlows(
     (rows ?? []).map((row) => toFlowTransaction(row, types)),
     monthOf(today),
+    today,
   );
 }
 

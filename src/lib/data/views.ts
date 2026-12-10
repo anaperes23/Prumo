@@ -377,6 +377,7 @@ export function useMonthFlows(month: string): MonthFlows & {
     ...summarizeFlows(
       counted.map((tx) => toFlowTransaction(tx, types)),
       month,
+      todayInSaoPaulo(),
     ),
     transactions: counted,
   };

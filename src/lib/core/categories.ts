@@ -177,6 +177,7 @@ const PLUGGY_TO_PRUMO: ReadonlyArray<readonly [CategoryId, ReadonlyArray<string>
       "cinema, theater and concerts",
       "travel",
       "accommodation",
+      "accomodation",
       "airport and airlines",
       "mileage programs",
       "tickets",
@@ -201,6 +202,8 @@ const PLUGGY_TO_PRUMO: ReadonlyArray<readonly [CategoryId, ReadonlyArray<string>
       "credit card fees",
       "legal obligations",
       "late payment and overdraft costs",
+      "interests charged",
+      "traffic tickets",
       "alimony",
       "fines",
     ],
@@ -212,13 +215,14 @@ const PLUGGY_TO_PRUMO: ReadonlyArray<readonly [CategoryId, ReadonlyArray<string>
       "loans and financing",
       "loans",
       "financing",
-      "interests charged",
       "real estate financing",
       "vehicle financing",
       "student loan",
     ],
   ],
   ["doacoes", ["donations", "gambling"]],
+  // Boleto pago: é um gasto, mas a Pluggy não diz de quê.
+  ["outros", ["transfer - bank slip", "bank slip"]],
 ];
 
 function plain(text: string): string {

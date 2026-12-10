@@ -86,12 +86,15 @@ export function outflowCents(tx: FlowTransaction): number {
   return tx.amountCents < 0 ? -tx.amountCents : 0;
 }
 
+// Fora das entradas e saídas: transferência entre contas da própria pessoa e pagamento de fatura
+// (a compra já contou no cartão). Lançamento pendente conta: no cartão, a compra do mês fica
+// pendente até a fatura fechar.
 function ignored(tx: FlowTransaction): boolean {
   return (
     tx.isInternalTransfer ||
     tx.isCardPayment ||
     tx.categoryId === "pagamento_fatura" ||
-    tx.status === "PENDING"
+    plain(tx.pluggyCategory) === "same person transfer"
   );
 }
 
@@ -159,12 +162,17 @@ function totals<Id extends string>(
 }
 
 // Fotografia do mês: entradas por grupo, saídas por grupo e os gastos do mês por categoria.
-export function summarizeFlows(rows: ReadonlyArray<FlowTransaction>, month: string): MonthFlows {
+// `today`: lançamentos com data futura (parcelas que o banco já manda) ficam fora até o dia deles.
+export function summarizeFlows(
+  rows: ReadonlyArray<FlowTransaction>,
+  month: string,
+  today: string | null = null,
+): MonthFlows {
   const outSums = new Map<OutflowGroupId, number>();
   const inSums = new Map<InflowGroupId, number>();
   const categories = new Map<CategoryId, number>();
   for (const tx of rows) {
-    if (monthOf(tx.localDate) !== month) {
+    if (monthOf(tx.localDate) !== month || (today !== null && tx.localDate > today)) {
       continue;
     }
     const out = outflowGroup(tx);

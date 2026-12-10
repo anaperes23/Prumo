@@ -4,6 +4,7 @@ import { findAmountCents, findWhen, guessCategory, interpret } from "@/lib/core/
 import type { FlowTransaction } from "@/lib/core/flows";
 import { inflowGroup, outflowGroup, summarizeFlows } from "@/lib/core/flows";
 import { bankFromText, bankOfAccount } from "@/lib/core/banks";
+import { mapPluggyCategory } from "@/lib/core/categories";
 import type { CardTransaction } from "@/lib/core/cards";
 import { billMonthFor, currentBill, upcomingBills } from "@/lib/core/cards";
 import { investmentCategory } from "@/lib/core/investments";
@@ -235,5 +236,32 @@ describe("bancos", () => {
     expect(bankOfAccount(card, ["BANCO INTER", "PLATINUM"], "MeuPluggy")?.id).toBe("inter");
     expect(bankOfAccount(card, ["PLATINUM"], "Nubank")?.id).toBe("nubank");
     expect(bankOfAccount(card, ["Sib Bank"], "Sandbox Open Finance")).toBeNull();
+  });
+});
+
+describe("saídas do mês com dados reais", () => {
+  it("conta compra pendente do cartão e deixa de fora parcela futura e transferência entre contas", () => {
+    const flows = summarizeFlows(
+      [
+        tx({ amountCents: 5000, status: "PENDING", localDate: "2026-12-06" }),
+        tx({ amountCents: 9000, status: "PENDING", localDate: "2026-12-31", installmentNumber: 3 }),
+        tx({
+          accountType: "BANK",
+          amountCents: -70_000,
+          categoryId: "transferencias",
+          pluggyCategory: "Same person transfer",
+        }),
+      ],
+      "2026-12",
+      "2026-12-10",
+    );
+    expect(flows.outCents).toBe(5000);
+  });
+
+  it("põe juros cobrados, multas e boletos nos lugares certos", () => {
+    expect(mapPluggyCategory("Interests charged")).toBe("impostos");
+    expect(mapPluggyCategory("Traffic tickets")).toBe("impostos");
+    expect(mapPluggyCategory("Accomodation")).toBe("lazer");
+    expect(mapPluggyCategory("Transfer - Bank Slip")).toBe("outros");
   });
 });
