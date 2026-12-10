@@ -76,6 +76,11 @@
   --color-cat-6: var(--cat-6);
   --color-cat-7: var(--cat-7);
   --color-cat-8: var(--cat-8);
+  --color-azul: var(--azul);
+  --color-lavanda: var(--lavanda);
+  --color-menta: var(--menta);
+  --color-ouro: var(--ouro);
+  --color-rosa: var(--rosa);
   --font-sans: "Inter", system-ui, sans-serif;
   --font-display: "Space Grotesk", system-ui, sans-serif;
   --radius-card: 20px;
@@ -106,6 +111,12 @@
   --cat-6: #ddf98a;
   --cat-7: #6e6aa3;
   --cat-8: #4b4780;
+  /* Cores dos gráficos de entradas, saídas e investimentos. */
+  --azul: #4fa3ff;
+  --lavanda: #a9a4d9;
+  --menta: #3dd9b4;
+  --ouro: #ffc94d;
+  --rosa: #ff7ac6;
   --background: var(--tinta);
   --foreground: var(--branco);
   --card: color-mix(in oklab, var(--tinta) 88%, var(--branco));

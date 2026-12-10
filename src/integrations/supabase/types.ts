@@ -59,6 +59,19 @@ export type AgentMessageRow = {
   created_at: string;
 };
 
+export type ReminderRow = {
+  id: string;
+  user_id: string;
+  title: string;
+  due_date: string;
+  due_time: string;
+  monthly_day: number | null;
+  amount_cents: number | null;
+  done_at: string | null;
+  source_message_id: string | null;
+  created_at: string;
+};
+
 export type NotificationSettingRow = {
   user_id: string;
   type: string;
@@ -377,13 +390,19 @@ export type Database = {
         | "updated_at"
       >;
       consents: Table<ConsentRow, "id" | "details" | "accepted_at" | "revoked_at">;
-      whatsapp_links: Table<WhatsappLinkRow, "wa_id" | "opt_in_at" | "opt_out_at" | "last_inbound_at">;
+      whatsapp_links: Table<
+        WhatsappLinkRow,
+        "wa_id" | "opt_in_at" | "opt_out_at" | "last_inbound_at"
+      >;
       agent_messages: Table<AgentMessageRow, "id" | "tool_calls" | "created_at">;
       notification_settings: Table<
         NotificationSettingRow,
         "push" | "whatsapp" | "email" | "threshold_cents" | "quiet_hours"
       >;
-      notifications: Table<NotificationRow, "id" | "payload" | "sent_channels" | "read_at" | "created_at">;
+      notifications: Table<
+        NotificationRow,
+        "id" | "payload" | "sent_channels" | "read_at" | "created_at"
+      >;
       devices: Table<DeviceRow, "id" | "last_seen_at">;
       pluggy_items: Table<
         ItemRow,
@@ -496,6 +515,16 @@ export type Database = {
       >;
       share_blocks: Table<ShareBlockRow, "created_at">;
       share_audit_log: Table<ShareAuditRow, "id" | "channel" | "at">;
+      reminders: Table<
+        ReminderRow,
+        | "id"
+        | "due_time"
+        | "monthly_day"
+        | "amount_cents"
+        | "done_at"
+        | "source_message_id"
+        | "created_at"
+      >;
     };
     Views: { [_ in never]: never };
     Functions: {

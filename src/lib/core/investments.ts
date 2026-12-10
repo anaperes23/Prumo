@@ -143,3 +143,68 @@ const TYPE_NAMES: ReadonlyMap<string, string> = new Map([
 export function investmentTypeName(type: string | null): string {
   return type === null ? "Investimento" : (TYPE_NAMES.get(type) ?? "Investimento");
 }
+
+export type InvestmentCategoryId =
+  "renda_fixa" | "tesouro" | "fundos" | "renda_variavel" | "previdencia" | "outros";
+
+export const INVESTMENT_CATEGORIES: ReadonlyArray<{
+  readonly id: InvestmentCategoryId;
+  readonly name: string;
+}> = [
+  { id: "renda_fixa", name: "Renda fixa" },
+  { id: "tesouro", name: "Tesouro Direto" },
+  { id: "fundos", name: "Fundos" },
+  { id: "renda_variavel", name: "Renda variável" },
+  { id: "previdencia", name: "Previdência" },
+  { id: "outros", name: "Outros" },
+];
+
+const PENSION = new Set(["RETIREMENT", "PGBL", "VGBL", "PENSION"]);
+
+// Categoria do mercado a partir do tipo e subtipo da Pluggy (Tesouro sai da renda fixa).
+export function investmentCategory(
+  type: string | null,
+  subtype: string | null,
+): InvestmentCategoryId {
+  const kind = (type ?? "").toUpperCase();
+  const sub = (subtype ?? "").toUpperCase();
+  if (PENSION.has(sub) || kind === "SECURITY") {
+    return "previdencia";
+  }
+  if (sub === "TREASURY") {
+    return "tesouro";
+  }
+  if (kind === "FIXED_INCOME") {
+    return "renda_fixa";
+  }
+  if (kind === "MUTUAL_FUND") {
+    return "fundos";
+  }
+  if (kind === "EQUITY" || kind === "ETF") {
+    return "renda_variavel";
+  }
+  return "outros";
+}
+
+export function investmentCategoryName(id: InvestmentCategoryId): string {
+  return INVESTMENT_CATEGORIES.find((category) => category.id === id)?.name ?? "Outros";
+}
+
+const SUBTYPE_NAMES: ReadonlyMap<string, string> = new Map([
+  ["STOCK", "Ações"],
+  ["REAL_ESTATE_FUND", "Fundo imobiliário"],
+  ["ETF", "ETF"],
+  ["BDR", "BDR"],
+  ["CDB", "CDB"],
+  ["LCI", "LCI"],
+  ["LCA", "LCA"],
+  ["CRI", "CRI"],
+  ["CRA", "CRA"],
+  ["DEBENTURES", "Debênture"],
+  ["TREASURY", "Tesouro"],
+  ["INVESTMENT_FUND", "Fundo de investimento"],
+]);
+
+export function investmentSubtypeName(subtype: string | null): string | null {
+  return subtype === null ? null : (SUBTYPE_NAMES.get(subtype.toUpperCase()) ?? null);
+}

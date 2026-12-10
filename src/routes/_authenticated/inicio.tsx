@@ -1,20 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
 import type { ReactElement } from "react";
 
-import { ScopeSwitcher } from "@/components/prumo/scope-switcher";
-import { Badge, Empty, Initial, Label, Money, TopTabs } from "@/components/prumo/ui";
-import { formatRatio, formatSignedCents } from "@/lib/core/money";
+import { Donut, INFLOW_COLOR, OUTFLOW_COLOR } from "@/components/prumo/charts";
+import { Empty, Label, Money } from "@/components/prumo/ui";
+import { formatCents, formatRatio, formatSignedCents } from "@/lib/core/money";
 import { firstName, personName, useApp } from "@/lib/data/app-context";
 import {
-  categoryColor,
+  cardColor,
   currentMonth,
   monthName,
   shortDate,
   updatedLabel,
   useBalances,
   useCards,
-  useMonthSpending,
+  useMonthFlows,
   usePortfolio,
 } from "@/lib/data/views";
 
@@ -23,47 +22,48 @@ export const Route = createFileRoute("/_authenticated/inicio")({
   component: Home,
 });
 
-const CARD = "glass flex flex-col gap-2 rounded-card p-4";
+const CARD = "glass flex flex-col gap-2 rounded-card p-3.5";
+
+function short(cents: number, hidden: boolean): string {
+  if (hidden) {
+    return "•••";
+  }
+  return formatCents(cents).replace("R$ ", "").replace(/,00$/u, "");
+}
 
 function Home(): ReactElement {
   const app = useApp();
   const balances = useBalances();
   const month = currentMonth();
-  const spending = useMonthSpending(month);
+  const flows = useMonthFlows(month);
   const cards = useCards();
   const portfolio = usePortfolio();
   const day = portfolio.change("1D");
-  const agentName = app.me.profile.agent === "nick" ? "Nick" : "Julia";
   const greeting =
     app.scope.kind === "user"
       ? `Visão de ${firstName(personName(app.sharing.people, app.scope.userId))}`
       : app.scope.kind === "together"
         ? "Visão de vocês dois"
         : `Olá, ${firstName(app.me.profile.display_name)}`;
-  const card = cards[0];
   const noBanks = balances.items.length === 0;
+  const billsCents = cards.reduce((sum, card) => sum + Math.max(0, card.openCents), 0);
+  const nextDue = cards
+    .filter((card) => card.due !== null)
+    .toSorted((a, b) => (a.due ?? "").localeCompare(b.due ?? ""))[0];
+  const label = monthName(month).slice(0, 3);
 
   return (
     <div className="flex flex-col">
-      <header className="topo-violeta flex flex-col gap-4 px-5 pt-5 pb-7">
-        <div className="flex items-center justify-between gap-2">
-          <Link to="/perfil" aria-label="Perfil">
-            <Initial name={app.me.profile.display_name ?? "P"} color="bg-lima" />
-          </Link>
-          <ScopeSwitcher />
-        </div>
-        <TopTabs />
-        <div>
-          <h1 className="font-display text-[1.75rem] font-semibold">{greeting}</h1>
-          <p className="mt-1 text-sm text-claro">{updatedLabel(balances.lastUpdate)}</p>
-        </div>
-      </header>
+      <div className="px-5 pb-4">
+        <h1 className="font-display text-[1.75rem] font-semibold">{greeting}</h1>
+        <p className="mt-1 text-sm text-claro">{updatedLabel(balances.lastUpdate)}</p>
+      </div>
 
-      <div className="-mt-2 flex flex-col gap-3 px-4">
+      <div className="flex flex-col gap-3 px-4">
         {noBanks ? (
           <Empty
             title="Nenhum banco conectado"
-            text="Conecte um banco pelo Open Finance para ver saldos, cartões, gastos e investimentos."
+            text="Conecte um banco pelo Open Finance para ver saldos, cartões, entradas, saídas e investimentos."
             action={
               <Link to="/contas" className="text-sm font-semibold text-lima">
                 Conectar banco
@@ -71,63 +71,119 @@ function Home(): ReactElement {
             }
           />
         ) : null}
-        <div className="grid grid-cols-2 gap-3">
-          <Link to="/contas" className={CARD}>
-            <Label>Saldo em contas</Label>
-            <Money
-              cents={balances.totalCents}
-              hidden={app.hidden}
-              className="text-[19px] font-semibold"
-            />
-            <Label>
-              {balances.counted} {balances.counted === 1 ? "conta conectada" : "contas conectadas"}
-            </Label>
-          </Link>
-          <Link to="/gastos" className={CARD}>
-            <div aria-hidden="true" className="flex h-[22px] items-center gap-[3px]">
-              {spending.categories.slice(0, 4).map((category, index) => (
-                <span
-                  key={category.id}
-                  className={`h-2 rounded-sm ${categoryColor(index)}`}
-                  style={{ flex: category.cents }}
-                />
+
+        <div className="grid grid-cols-2 items-start gap-3">
+          <div className="flex flex-col gap-3">
+            <Link to="/contas" className={CARD}>
+              <Label>Saldo em contas</Label>
+              <Money
+                cents={balances.totalCents}
+                hidden={app.hidden}
+                className="text-[17px] font-semibold"
+              />
+              <Label>
+                {balances.counted}{" "}
+                {balances.counted === 1 ? "conta conectada" : "contas conectadas"}
+              </Label>
+            </Link>
+            <Link to="/atividades" search={{ filtro: "entrada" }} className={CARD}>
+              <Label>Entradas · {label}</Label>
+              <span className="money text-[17px] font-semibold text-lima">
+                {app.hidden ? "R$ •••" : `+${formatCents(flows.inCents)}`}
+              </span>
+              <div aria-hidden="true" className="flex h-1.5 gap-0.5">
+                {flows.inflows.map((group) => (
+                  <span
+                    key={group.id}
+                    className="rounded-sm"
+                    style={{ flex: group.cents, background: INFLOW_COLOR[group.id] }}
+                  />
+                ))}
+                {flows.inflows.length === 0 ? (
+                  <span className="flex-1 rounded-sm bg-white/10" />
+                ) : null}
+              </div>
+              <ul className="flex flex-col gap-1">
+                {flows.inflows.map((group) => (
+                  <li key={group.id} className="flex items-center gap-1.5 text-xs">
+                    <span
+                      aria-hidden="true"
+                      className="size-2 shrink-0 rounded-full"
+                      style={{ background: INFLOW_COLOR[group.id] }}
+                    />
+                    <span className="min-w-0 flex-1 truncate text-claro">{group.name}</span>
+                    <span className="font-semibold">{short(group.cents, app.hidden)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Link>
+          </div>
+
+          <Link to="/gastos" className="glass flex flex-col items-center gap-3 rounded-card p-3.5">
+            <Label className="self-start">Saídas · {label}</Label>
+            <Donut
+              size={120}
+              label="Gráfico de saídas por tipo"
+              parts={flows.outflows.map((group) => ({
+                key: group.id,
+                cents: group.cents,
+                color: OUTFLOW_COLOR[group.id],
+              }))}
+            >
+              <span className="money font-display text-sm font-semibold">
+                {app.hidden ? "R$ •••" : formatCents(flows.outCents)}
+              </span>
+            </Donut>
+            <ul className="flex w-full flex-col gap-1.5">
+              {flows.outflows.map((group) => (
+                <li key={group.id} className="flex items-center gap-1.5 text-xs">
+                  <span
+                    aria-hidden="true"
+                    className="size-2 shrink-0 rounded-full"
+                    style={{ background: OUTFLOW_COLOR[group.id] }}
+                  />
+                  <span className="min-w-0 flex-1 truncate text-claro">{group.name}</span>
+                  <span className="font-semibold">{Math.round(group.share * 100)}%</span>
+                </li>
               ))}
-              {spending.categories.length === 0 ? (
-                <span className="h-2 flex-1 rounded-sm bg-white/10" />
+              {flows.outflows.length === 0 ? (
+                <li className="text-xs text-suave">Nenhuma saída ainda.</li>
               ) : null}
-            </div>
-            <Label>Gastos · {monthName(month)}</Label>
-            <Money
-              cents={spending.totalCents}
-              hidden={app.hidden}
-              className="text-[19px] font-semibold"
-            />
-            <Label>
-              {spending.categories.length}{" "}
-              {spending.categories.length === 1 ? "categoria" : "categorias"}
-            </Label>
+            </ul>
           </Link>
         </div>
 
-        {card === undefined ? null : (
-          <Link to="/cartoes" className="glass flex items-center justify-between rounded-card p-4">
-            <div className="flex flex-col gap-1.5">
-              <Label>Fatura atual · {card.bankName}</Label>
-              <Money
-                cents={card.openCents}
-                hidden={app.hidden}
-                className="text-[19px] font-semibold"
-              />
+        {cards.length === 0 ? null : (
+          <Link
+            to="/cartoes"
+            className="glass flex items-center justify-between gap-3 rounded-card px-4 py-3.5"
+          >
+            <div className="flex min-w-0 flex-col gap-1">
               <Label>
-                Fecha {shortDate(card.closing)} · vence {shortDate(card.due)}
+                Total em faturas · {cards.length} {cards.length === 1 ? "cartão" : "cartões"}
               </Label>
+              <Money cents={billsCents} hidden={app.hidden} className="text-[19px] font-semibold" />
+              {nextDue === undefined ? null : (
+                <Label>Próximo vencimento {shortDate(nextDue.due)}</Label>
+              )}
             </div>
-            <Badge tone="neutro">Aberta</Badge>
+            <div aria-hidden="true" className="flex w-[132px] shrink-0 flex-col">
+              {cards.slice(0, 3).map((card, index) => (
+                <div
+                  key={card.account.id}
+                  className="flex h-[26px] items-center justify-between rounded-lg px-2 text-[11px] font-semibold text-white shadow-soft"
+                  style={{ background: cardColor(card), marginTop: index === 0 ? 0 : -4 }}
+                >
+                  <span className="truncate">{card.bankName}</span>
+                  <span>•••• {card.account.number_last4 ?? ""}</span>
+                </div>
+              ))}
+            </div>
           </Link>
         )}
 
         {portfolio.investments.length === 0 ? null : (
-          <Link to="/investimentos" className={CARD}>
+          <Link to="/investimentos" className="glass flex flex-col gap-2 rounded-card p-4">
             <Label>Investimentos</Label>
             <Money
               cents={portfolio.totalCents}
@@ -148,41 +204,7 @@ function Home(): ReactElement {
             )}
           </Link>
         )}
-
-        <div className="glass flex flex-col gap-3 rounded-card p-4">
-          <div className="flex items-center gap-2.5">
-            <Initial
-              name={agentName}
-              color={agentName === "Nick" ? "bg-coral" : "bg-lilas"}
-              size="sm"
-            />
-            <div className="text-sm font-semibold">
-              Pergunte {agentName === "Nick" ? "ao Nick" : "à Julia"}
-            </div>
-          </div>
-          <p className="text-[13px] leading-relaxed text-claro">
-            {insight(spending.change, spending.categories[0]?.name ?? null)}
-          </p>
-          <Link to="/gastos" className="flex items-center gap-1 text-sm font-semibold text-lima">
-            Ver gastos <ArrowRight className="size-4" />
-          </Link>
-        </div>
       </div>
     </div>
   );
-}
-
-// Frase do agente a partir dos números do mês (sem IA: só o que os dados dizem).
-function insight(change: number | null, top: string | null): string {
-  if (top === null) {
-    return "Assim que as transações chegarem, eu mostro para onde seu dinheiro está indo.";
-  }
-  if (change === null) {
-    return `Neste mês, ${top} é onde você mais gastou até agora.`;
-  }
-  const percent = Math.round(Math.abs(change) * 100);
-  if (change > 0) {
-    return `Você gastou ${String(percent)}% a mais que no mesmo dia do mês passado. ${top} lidera os gastos.`;
-  }
-  return `Você gastou ${String(percent)}% a menos que no mesmo dia do mês passado. Bom ritmo!`;
 }

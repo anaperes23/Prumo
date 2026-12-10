@@ -3,11 +3,13 @@ import { Suspense } from "react";
 import type { ReactElement } from "react";
 
 import { LoadingScreen } from "@/components/app/loading-screen";
+import { AgentBar, AppHeader } from "@/components/prumo/app-header";
 import { BottomNav, Screen } from "@/components/prumo/ui";
 import { supabase } from "@/integrations/supabase/client";
 import { AppProvider } from "@/lib/data/app-context";
 import { meOptions, sharingOptions } from "@/lib/data/queries";
 
+// Telas com o menu de baixo e a barra do agente.
 const TABS: ReadonlySet<string> = new Set([
   "/inicio",
   "/gastos",
@@ -15,6 +17,19 @@ const TABS: ReadonlySet<string> = new Set([
   "/perfil",
   "/cartoes",
   "/investimentos",
+  "/atividades",
+  "/compartilhar",
+]);
+
+// Telas com o topo comum (avatar, visão, sininho e abas). Perfil, Conta compartilhada e
+// Atividades ficam sem ele.
+const WITH_HEADER: ReadonlySet<string> = new Set([
+  "/inicio",
+  "/gastos",
+  "/contas",
+  "/cartoes",
+  "/investimentos",
+  "/conversa",
 ]);
 
 export const Route = createFileRoute("/_authenticated")({
@@ -43,15 +58,22 @@ export const Route = createFileRoute("/_authenticated")({
 function AppShell(): ReactElement {
   const { userId } = Route.useRouteContext();
   const path = useLocation({ select: (location) => location.pathname });
-  const tab = TABS.has(path);
+  const tab = TABS.has(path) || path.startsWith("/gastos/");
+  const header = WITH_HEADER.has(path) || path.startsWith("/gastos/");
   return (
     <AppProvider userId={userId}>
       <Screen nav={tab}>
         <Suspense fallback={<LoadingScreen />}>
+          {header ? <AppHeader /> : null}
           <Outlet />
         </Suspense>
       </Screen>
-      {tab ? <BottomNav /> : null}
+      {tab ? (
+        <Suspense fallback={null}>
+          <AgentBar />
+          <BottomNav />
+        </Suspense>
+      ) : null}
     </AppProvider>
   );
 }

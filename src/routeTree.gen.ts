@@ -17,9 +17,11 @@ import { Route as ConfirmarEmailRouteImport } from './routes/confirmar-email'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermosRouteImport } from './routes/termos'
+import { Route as AuthenticatedAtividadesRouteImport } from './routes/_authenticated/atividades'
 import { Route as AuthenticatedCartoesRouteImport } from './routes/_authenticated/cartoes'
 import { Route as AuthenticatedCompartilharRouteImport } from './routes/_authenticated/compartilhar'
 import { Route as AuthenticatedContasRouteImport } from './routes/_authenticated/contas'
+import { Route as AuthenticatedConversaRouteImport } from './routes/_authenticated/conversa'
 import { Route as AuthenticatedGastosRouteImport } from './routes/_authenticated/gastos'
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
 import { Route as AuthenticatedInvestimentosRouteImport } from './routes/_authenticated/investimentos'
@@ -68,6 +70,11 @@ const TermosRoute = TermosRouteImport.update({
   path: '/termos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAtividadesRoute = AuthenticatedAtividadesRouteImport.update({
+  id: '/atividades',
+  path: '/atividades',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCartoesRoute = AuthenticatedCartoesRouteImport.update({
   id: '/cartoes',
   path: '/cartoes',
@@ -82,6 +89,11 @@ const AuthenticatedCompartilharRoute =
 const AuthenticatedContasRoute = AuthenticatedContasRouteImport.update({
   id: '/contas',
   path: '/contas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedConversaRoute = AuthenticatedConversaRouteImport.update({
+  id: '/conversa',
+  path: '/conversa',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedGastosRoute = AuthenticatedGastosRouteImport.update({
@@ -135,9 +147,11 @@ export interface FileRoutesByFullPath {
   '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/termos': typeof TermosRoute
+  '/atividades': typeof AuthenticatedAtividadesRoute
   '/cartoes': typeof AuthenticatedCartoesRoute
   '/compartilhar': typeof AuthenticatedCompartilharRoute
   '/contas': typeof AuthenticatedContasRoute
+  '/conversa': typeof AuthenticatedConversaRoute
   '/gastos': typeof AuthenticatedGastosRouteWithChildren
   '/inicio': typeof AuthenticatedInicioRoute
   '/investimentos': typeof AuthenticatedInvestimentosRoute
@@ -155,9 +169,11 @@ export interface FileRoutesByTo {
   '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/termos': typeof TermosRoute
+  '/atividades': typeof AuthenticatedAtividadesRoute
   '/cartoes': typeof AuthenticatedCartoesRoute
   '/compartilhar': typeof AuthenticatedCompartilharRoute
   '/contas': typeof AuthenticatedContasRoute
+  '/conversa': typeof AuthenticatedConversaRoute
   '/gastos': typeof AuthenticatedGastosRouteWithChildren
   '/inicio': typeof AuthenticatedInicioRoute
   '/investimentos': typeof AuthenticatedInvestimentosRoute
@@ -177,9 +193,11 @@ export interface FileRoutesById {
   '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/termos': typeof TermosRoute
+  '/_authenticated/atividades': typeof AuthenticatedAtividadesRoute
   '/_authenticated/cartoes': typeof AuthenticatedCartoesRoute
   '/_authenticated/compartilhar': typeof AuthenticatedCompartilharRoute
   '/_authenticated/contas': typeof AuthenticatedContasRoute
+  '/_authenticated/conversa': typeof AuthenticatedConversaRoute
   '/_authenticated/gastos': typeof AuthenticatedGastosRouteWithChildren
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
   '/_authenticated/investimentos': typeof AuthenticatedInvestimentosRoute
@@ -199,9 +217,11 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/reset-password'
     | '/termos'
+    | '/atividades'
     | '/cartoes'
     | '/compartilhar'
     | '/contas'
+    | '/conversa'
     | '/gastos'
     | '/inicio'
     | '/investimentos'
@@ -219,9 +239,11 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/reset-password'
     | '/termos'
+    | '/atividades'
     | '/cartoes'
     | '/compartilhar'
     | '/contas'
+    | '/conversa'
     | '/gastos'
     | '/inicio'
     | '/investimentos'
@@ -240,9 +262,11 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/reset-password'
     | '/termos'
+    | '/_authenticated/atividades'
     | '/_authenticated/cartoes'
     | '/_authenticated/compartilhar'
     | '/_authenticated/contas'
+    | '/_authenticated/conversa'
     | '/_authenticated/gastos'
     | '/_authenticated/inicio'
     | '/_authenticated/investimentos'
@@ -325,6 +349,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/atividades': {
+      id: '/_authenticated/atividades'
+      path: '/atividades'
+      fullPath: '/atividades'
+      preLoaderRoute: typeof AuthenticatedAtividadesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/cartoes': {
       id: '/_authenticated/cartoes'
       path: '/cartoes'
@@ -344,6 +375,13 @@ declare module '@tanstack/react-router' {
       path: '/contas'
       fullPath: '/contas'
       preLoaderRoute: typeof AuthenticatedContasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/conversa': {
+      id: '/_authenticated/conversa'
+      path: '/conversa'
+      fullPath: '/conversa'
+      preLoaderRoute: typeof AuthenticatedConversaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/gastos': {
@@ -417,9 +455,11 @@ const AuthenticatedGastosRouteWithChildren =
   AuthenticatedGastosRoute._addFileChildren(AuthenticatedGastosRouteChildren)
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAtividadesRoute: typeof AuthenticatedAtividadesRoute
   AuthenticatedCartoesRoute: typeof AuthenticatedCartoesRoute
   AuthenticatedCompartilharRoute: typeof AuthenticatedCompartilharRoute
   AuthenticatedContasRoute: typeof AuthenticatedContasRoute
+  AuthenticatedConversaRoute: typeof AuthenticatedConversaRoute
   AuthenticatedGastosRoute: typeof AuthenticatedGastosRouteWithChildren
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
   AuthenticatedInvestimentosRoute: typeof AuthenticatedInvestimentosRoute
@@ -427,9 +467,11 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAtividadesRoute: AuthenticatedAtividadesRoute,
   AuthenticatedCartoesRoute: AuthenticatedCartoesRoute,
   AuthenticatedCompartilharRoute: AuthenticatedCompartilharRoute,
   AuthenticatedContasRoute: AuthenticatedContasRoute,
+  AuthenticatedConversaRoute: AuthenticatedConversaRoute,
   AuthenticatedGastosRoute: AuthenticatedGastosRouteWithChildren,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
   AuthenticatedInvestimentosRoute: AuthenticatedInvestimentosRoute,

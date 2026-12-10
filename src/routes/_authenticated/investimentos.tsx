@@ -1,17 +1,19 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import type { ReactElement } from "react";
 
-import { ScopeSwitcher } from "@/components/prumo/scope-switcher";
-import { Empty, Glass, Label, Money, TopTabs } from "@/components/prumo/ui";
+import { sliceColor } from "@/components/prumo/charts";
+import { Empty, Glass, Label, Money } from "@/components/prumo/ui";
 import { todayInSaoPaulo } from "@/lib/core/dates";
-import type { Period } from "@/lib/core/investments";
-import { cdiAccumulated, describeRate, investmentTypeName } from "@/lib/core/investments";
+import type { InvestmentCategoryId, Period } from "@/lib/core/investments";
+import { cdiAccumulated, describeRate, investmentSubtypeName } from "@/lib/core/investments";
 import { formatRatio, formatSignedCents } from "@/lib/core/money";
 import { useApp } from "@/lib/data/app-context";
 import { cdiOptions } from "@/lib/data/queries";
-import { usePortfolio } from "@/lib/data/views";
+import type { InvestmentGroup } from "@/lib/data/views";
+import { groupInvestments, usePortfolio } from "@/lib/data/views";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/investimentos")({
@@ -43,13 +45,12 @@ function Investments(): ReactElement {
         );
   const max = Math.max(1, ...portfolio.points.map((point) => point.grossCents));
   const chart = portfolio.points.slice(-60);
+  const groups = groupInvestments(portfolio.investments);
+  const [open, setOpen] = useState<InvestmentCategoryId | null>(null);
+  const selected = groups.find((group) => group.id === open) ?? null;
 
   return (
-    <div className="flex flex-col gap-4 px-4 pt-5">
-      <div className="flex items-center justify-end">
-        <ScopeSwitcher />
-      </div>
-      <TopTabs />
+    <div className="flex flex-col gap-4 px-4">
       {portfolio.investments.length === 0 ? (
         <Empty
           title="Nenhum investimento"
@@ -126,28 +127,136 @@ function Investments(): ReactElement {
             )}
           </Glass>
 
-          <Glass className="flex flex-col gap-3">
-            <Label>Seus investimentos</Label>
-            {portfolio.investments.map((inv) => {
+          {open === null ? (
+            <Glass className="flex flex-col gap-2.5">
+              <Label>Por categoria</Label>
+              <div aria-hidden="true" className="flex h-2.5 gap-[3px]">
+                {groups.map((group, position) => (
+                  <span
+                    key={group.id}
+                    className="rounded-[3px]"
+                    style={{ flex: group.cents, background: sliceColor(position) }}
+                  />
+                ))}
+              </div>
+              <ul className="flex flex-col">
+                {groups.map((group, position) => (
+                  <li key={group.id} className="border-b border-white/10 last:border-b-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpen(group.id);
+                      }}
+                      aria-label={`Ver detalhes de ${group.name}`}
+                      className="flex min-h-[60px] w-full cursor-pointer items-center gap-2.5 py-2.5 text-left"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="size-2.5 shrink-0 rounded-full"
+                        style={{ background: sliceColor(position) }}
+                      />
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="text-[15px]">{group.name}</span>
+                        <Label>
+                          {group.investments.length}{" "}
+                          {group.investments.length === 1 ? "investimento" : "investimentos"} ·{" "}
+                          {Math.round(group.share * 100)}%
+                        </Label>
+                      </span>
+                      <Money
+                        cents={group.cents}
+                        hidden={app.hidden}
+                        className="text-sm font-semibold"
+                      />
+                      <ChevronRight className="size-4 text-suave" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Glass>
+          ) : (
+            <CategoryDetail
+              group={selected}
+              color={sliceColor(
+                Math.max(
+                  0,
+                  groups.findIndex((group) => group.id === open),
+                ),
+              )}
+              hidden={app.hidden}
+              onBack={() => {
+                setOpen(null);
+              }}
+            />
+          )}
+          <p className="px-1 text-xs text-suave">
+            A variação desconta aportes e resgates. Investimentos atualizam até 3 vezes por dia.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+function CategoryDetail({
+  group,
+  color,
+  hidden,
+  onBack,
+}: Readonly<{
+  group: InvestmentGroup | null;
+  color: string;
+  hidden: boolean;
+  onBack: () => void;
+}>): ReactElement {
+  return (
+    <div className="flex flex-col gap-3">
+      <button
+        type="button"
+        onClick={onBack}
+        className="flex h-11 w-fit cursor-pointer items-center gap-1.5 rounded-full border border-white/30 pr-3.5 pl-2 text-sm"
+      >
+        <ChevronLeft className="size-[18px]" />
+        Todas as categorias
+      </button>
+      {group === null ? null : (
+        <>
+          <div className="flex flex-col gap-1 px-1">
+            <span className="flex items-center gap-2 text-sm text-suave">
+              <span
+                aria-hidden="true"
+                className="size-2.5 rounded-full"
+                style={{ background: color }}
+              />
+              {group.name} · {Math.round(group.share * 100)}% da carteira
+            </span>
+            <Money cents={group.cents} hidden={hidden} className="text-[30px] font-semibold" />
+          </div>
+          <Glass className="flex flex-col py-1">
+            {group.investments.map((inv) => {
               const rate = describeRate(inv.rate, inv.rate_type, inv.fixed_annual_rate);
+              const sub = [investmentSubtypeName(inv.subtype), rate, inv.issuer]
+                .filter((part) => part !== null && part !== "")
+                .join(" · ");
               return (
-                <div key={inv.id} className="flex items-center justify-between gap-2">
+                <div
+                  key={inv.id}
+                  className="flex items-center justify-between gap-2 border-b border-white/10 py-3 last:border-b-0"
+                >
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-medium">{inv.name}</div>
-                    <Label>
-                      {investmentTypeName(inv.type)}
-                      {rate === null ? "" : ` · ${rate}`}
-                      {inv.issuer === null ? "" : ` · ${inv.issuer}`}
-                    </Label>
+                    <div className="truncate text-sm">{inv.name}</div>
+                    <Label>{sub === "" ? "Investimento" : sub}</Label>
                   </div>
-                  <Money cents={inv.gross_cents} hidden={app.hidden} className="text-sm" />
+                  <Money
+                    cents={inv.gross_cents}
+                    hidden={hidden}
+                    className="text-sm font-semibold"
+                  />
                 </div>
               );
             })}
           </Glass>
-          <p className="px-1 text-xs text-suave">
-            A variação desconta aportes e resgates. Investimentos atualizam até 3 vezes por dia.
-          </p>
+          <p className="px-1 text-xs text-suave">Os valores vêm dos bancos conectados.</p>
         </>
       )}
     </div>
