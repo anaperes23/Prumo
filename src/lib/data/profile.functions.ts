@@ -109,16 +109,14 @@ export const acceptTerms = createServerFn({ method: "POST" })
         .eq("user_id", context.userId)
         .maybeSingle();
       if (profile !== null && profile.phone_e164 !== null) {
-        await supabaseAdmin
-          .from("whatsapp_links")
-          .upsert(
-            {
-              phone_e164: profile.phone_e164,
-              user_id: context.userId,
-              opt_in_at: new Date().toISOString(),
-            },
-            { onConflict: "user_id" },
-          );
+        await supabaseAdmin.from("whatsapp_links").upsert(
+          {
+            phone_e164: profile.phone_e164,
+            user_id: context.userId,
+            opt_in_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id" },
+        );
       }
     }
     return error === null
@@ -194,14 +192,12 @@ export const recordVisit = createServerFn({ method: "POST" })
           .eq("status", "ACTIVE");
         gross = (invs ?? []).reduce((sum, inv) => sum + inv.gross_cents, 0);
       }
-      await supabaseAdmin
-        .from("user_visits")
-        .insert({
-          user_id: context.userId,
-          screen: data.screen,
-          scope: data.scope,
-          portfolio_gross_cents: gross,
-        });
+      await supabaseAdmin.from("user_visits").insert({
+        user_id: context.userId,
+        screen: data.screen,
+        scope: data.scope,
+        portfolio_gross_cents: gross,
+      });
       return {
         previousGrossCents: last?.portfolio_gross_cents ?? null,
         previousAt: last?.seen_at ?? null,

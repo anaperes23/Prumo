@@ -101,11 +101,11 @@
   --cat-1: var(--lima);
   --cat-2: var(--lilas);
   --cat-3: var(--coral);
-  --cat-4: var(--branco);
-  --cat-5: #ffae9a;
-  --cat-6: #ddf98a;
-  --cat-7: #6e6aa3;
-  --cat-8: #4b4780;
+  --cat-4: #4fa3ff;
+  --cat-5: #ffc94d;
+  --cat-6: #3dd9b4;
+  --cat-7: #ff7ac6;
+  --cat-8: #ffae9a;
   --background: var(--tinta);
   --foreground: var(--branco);
   --card: color-mix(in oklab, var(--tinta) 88%, var(--branco));

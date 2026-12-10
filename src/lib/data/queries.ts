@@ -2,6 +2,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type {
   AccountRow,
+  AgentMessageRow,
   BillRow,
   InvestmentRow,
   ItemRow,
@@ -280,4 +281,23 @@ export async function avatarUrl(path: string | null): Promise<string | null> {
   }
   const { data } = await supabase.storage.from("avatars").createSignedUrl(path, 3600);
   return data?.signedUrl ?? null;
+}
+
+// Conversa do app com o agente, da mais antiga para a mais nova.
+export function agentMessagesOptions(userId: string): Lookup<Array<AgentMessageRow>> {
+  return {
+    queryKey: ["agent-messages", userId],
+    queryFn: async (): Promise<Array<AgentMessageRow>> => {
+      const recent = await rows(
+        supabase
+          .from("agent_messages")
+          .select("*")
+          .eq("user_id", userId)
+          .eq("channel", "app")
+          .order("created_at", { ascending: false })
+          .limit(60),
+      );
+      return recent.toReversed();
+    },
+  };
 }

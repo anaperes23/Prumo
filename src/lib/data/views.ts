@@ -1,12 +1,22 @@
 // Montagem dos números de cada tela a partir das linhas do banco e das regras puras de src/lib/core.
 import { useSuspenseQuery } from "@tanstack/react-query";
 
-import type { AccountRow, BillRow, ItemRow, TransactionRow } from "@/integrations/supabase/types";
+import type {
+  AccountRow,
+  BillRow,
+  InvestmentRow,
+  ItemRow,
+  TransactionRow,
+} from "@/integrations/supabase/types";
 import type { Bill, BillStatus, CardTransaction, LimitUsage } from "@/lib/core/cards";
 import { billStatus, limitUsage, nextDates, openBillCents } from "@/lib/core/cards";
-import { addDays, monthOf, todayInSaoPaulo } from "@/lib/core/dates";
-import type { DailyPoint, PeriodChange, Period } from "@/lib/core/investments";
-import { changeForPeriod } from "@/lib/core/investments";
+import type { ActivityInput } from "@/lib/core/activity";
+import { categoryName } from "@/lib/core/categories";
+import { addDays, addMonths, monthOf, todayInSaoPaulo } from "@/lib/core/dates";
+import type { FlowTransaction, MonthFlow } from "@/lib/core/flows";
+import { monthFlow } from "@/lib/core/flows";
+import type { ClassTotal, DailyPoint, PeriodChange, Period } from "@/lib/core/investments";
+import { changeForPeriod, groupByClass } from "@/lib/core/investments";
 import { countsInTotals } from "@/lib/core/items";
 import type { MonthSummary } from "@/lib/core/spending";
 import { summarizeMonth } from "@/lib/core/spending";
@@ -101,6 +111,8 @@ function addMonthsKey(month: string, delta: number): string {
 export interface CardView {
   readonly account: AccountRow;
   readonly bankName: string;
+  readonly bankLogo: string | null;
+  readonly bankColor: string | null;
   readonly openCents: number;
   readonly closing: string | null;
   readonly due: string | null;
@@ -168,6 +180,8 @@ export function useCards(): ReadonlyArray<CardView> {
     return {
       account,
       bankName: item?.connector_name ?? "Banco",
+      bankLogo: item?.connector_logo ?? null,
+      bankColor: item?.connector_color ?? null,
       openCents,
       closing: dates.closing,
       due: dates.due,
@@ -211,7 +225,7 @@ export function usePortfolio(): PortfolioView & {
   };
 }
 
-function useInvestmentRows(owners: ReadonlyArray<string>) {
+function useInvestmentRows(owners: ReadonlyArray<string>): Array<InvestmentRow> {
   const { data: items } = useSuspenseQuery(itemsOptions(owners));
   const { data } = useSuspenseQuery(investmentsOptions(owners));
   const blocked = blockedItemIds(items);
@@ -262,4 +276,87 @@ export function updatedLabel(instant: string | null): string {
       ? "hoje"
       : `em ${shortDate(todayInSaoPaulo(new Date(instant)))}`;
   return `Atualizado ${day} às ${TIME.format(new Date(instant))}`;
+}
+
+function toFlowTx(tx: TransactionRow, accountType: string | null): FlowTransaction {
+  return {
+    accountType,
+    amountCents: tx.amount_cents,
+    categoryId: tx.category_id,
+    pluggyCategory: tx.pluggy_category,
+    description: tx.description,
+    paymentMethod: tx.payment_method,
+    installmentNumber: tx.installment_number,
+    isInternalTransfer: tx.is_internal_transfer,
+    isCardPayment: tx.is_card_payment,
+    isManual: tx.is_manual,
+    status: tx.status,
+  };
+}
+
+// Entradas e saídas do mês por tipo (Início e Saídas). Bancos fora do total (CPF diferente) não entram.
+export function useMonthFlow(month: string): MonthFlow {
+  const owners = useOwners("gastos");
+  const { data: items } = useSuspenseQuery(itemsOptions(owners));
+  const { data: accounts } = useSuspenseQuery(accountsOptions(owners));
+  const { data: transactions } = useSuspenseQuery(
+    transactionsOptions({
+      owners,
+      fromDate: `${month}-01`,
+      toDate: addDays(`${addMonths(month, 1)}-01`, -1),
+      accountIds: null,
+      categoryId: null,
+    }),
+  );
+  const blocked = blockedItemIds(items);
+  const typeOf = new Map(accounts.map((account) => [account.id, account.type]));
+  const usable = transactions.filter((tx) => tx.item_id === null || !blocked.has(tx.item_id));
+  return monthFlow(
+    usable.map((tx) =>
+      toFlowTx(tx, tx.account_id === null ? null : (typeOf.get(tx.account_id) ?? null)),
+    ),
+    categoryName,
+  );
+}
+
+export interface Activity extends ActivityInput {
+  readonly id: string;
+  readonly date: string;
+}
+
+// Todas as movimentações dos últimos 90 dias, da mais nova para a mais antiga.
+export function useActivities(): ReadonlyArray<Activity> {
+  const owners = useOwners("gastos");
+  const { data: items } = useSuspenseQuery(itemsOptions(owners));
+  const { data: accounts } = useSuspenseQuery(accountsOptions(owners));
+  const { data: transactions } = useSuspenseQuery(
+    transactionsOptions({
+      owners,
+      fromDate: addDays(todayInSaoPaulo(), -90),
+      toDate: null,
+      accountIds: null,
+      categoryId: null,
+    }),
+  );
+  const blocked = blockedItemIds(items);
+  const account = new Map(accounts.map((entry) => [entry.id, entry]));
+  const bank = new Map(items.map((item) => [item.id, item.connector_name ?? "Banco"]));
+  return transactions
+    .filter((tx) => tx.item_id === null || !blocked.has(tx.item_id))
+    .map((tx) => ({
+      id: tx.id,
+      date: tx.local_date,
+      accountType: tx.account_id === null ? null : (account.get(tx.account_id)?.type ?? null),
+      amountCents: tx.amount_cents,
+      categoryId: tx.category_id,
+      isCardPayment: tx.is_card_payment,
+      description: tx.description,
+      merchantName: tx.merchant_name,
+      bankName: tx.item_id === null ? "Anotado no Prumo" : (bank.get(tx.item_id) ?? "Banco"),
+    }));
+}
+
+export function useInvestmentClasses(): ReadonlyArray<ClassTotal<InvestmentRow>> {
+  const owners = useOwners("investimentos");
+  return groupByClass(useInvestmentRows(owners));
 }

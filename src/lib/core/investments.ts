@@ -143,3 +143,79 @@ const TYPE_NAMES: ReadonlyMap<string, string> = new Map([
 export function investmentTypeName(type: string | null): string {
   return type === null ? "Investimento" : (TYPE_NAMES.get(type) ?? "Investimento");
 }
+
+export type InvestmentClass =
+  "renda_fixa" | "tesouro" | "fundos" | "renda_variavel" | "previdencia" | "outros";
+
+export const INVESTMENT_CLASSES: ReadonlyArray<{
+  readonly id: InvestmentClass;
+  readonly name: string;
+}> = [
+  { id: "renda_fixa", name: "Renda fixa" },
+  { id: "tesouro", name: "Tesouro Direto" },
+  { id: "fundos", name: "Fundos" },
+  { id: "renda_variavel", name: "Renda variável" },
+  { id: "previdencia", name: "Previdência" },
+  { id: "outros", name: "Outros" },
+];
+
+export function isInvestmentClass(value: string): value is InvestmentClass {
+  return INVESTMENT_CLASSES.some((entry) => entry.id === value);
+}
+
+// Classe de mercado a partir do tipo e subtipo da Pluggy. Título público vira Tesouro Direto.
+export function investmentClass(type: string | null, subtype: string | null): InvestmentClass {
+  const sub = (subtype ?? "").toUpperCase();
+  if (sub.includes("TREASURY") || sub === "TESOURO") {
+    return "tesouro";
+  }
+  switch ((type ?? "").toUpperCase()) {
+    case "FIXED_INCOME": {
+      return "renda_fixa";
+    }
+    case "MUTUAL_FUND": {
+      return "fundos";
+    }
+    case "EQUITY":
+    case "ETF": {
+      return "renda_variavel";
+    }
+    case "SECURITY": {
+      return "previdencia";
+    }
+    default: {
+      return "outros";
+    }
+  }
+}
+
+export interface ClassTotal<Item> {
+  readonly id: InvestmentClass;
+  readonly name: string;
+  readonly cents: number;
+  readonly share: number;
+  readonly items: ReadonlyArray<Item>;
+}
+
+// Soma por classe, na ordem do design, só as classes que têm dinheiro.
+export function groupByClass<
+  Item extends {
+    readonly type: string | null;
+    readonly subtype: string | null;
+    readonly gross_cents: number;
+  },
+>(items: ReadonlyArray<Item>): ReadonlyArray<ClassTotal<Item>> {
+  const total = items.reduce((sum, item) => sum + item.gross_cents, 0);
+  return INVESTMENT_CLASSES.flatMap((entry) => {
+    const own = items
+      .filter((item) => investmentClass(item.type, item.subtype) === entry.id)
+      .toSorted((a, b) => b.gross_cents - a.gross_cents);
+    if (own.length === 0) {
+      return [];
+    }
+    const cents = own.reduce((sum, item) => sum + item.gross_cents, 0);
+    return [
+      { id: entry.id, name: entry.name, cents, share: total === 0 ? 0 : cents / total, items: own },
+    ];
+  });
+}

@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 
 import { useBankConnect } from "@/components/prumo/bank-connect";
-import { ScopeSwitcher } from "@/components/prumo/scope-switcher";
+import { AppHeader } from "@/components/prumo/app-header";
 import { BankDot, Button, Empty, Glass, Label, Money, Problem } from "@/components/prumo/ui";
 import type { AccountRow, ItemRow } from "@/integrations/supabase/types";
 import { todayInSaoPaulo } from "@/lib/core/dates";
@@ -24,55 +24,55 @@ function Accounts(): ReactElement {
   const connect = useBankConnect();
 
   return (
-    <div className="flex flex-col gap-4 px-4 pt-5">
-      <div className="flex items-center justify-between gap-2 px-1">
-        <h1 className="font-display text-[1.75rem] font-semibold">Contas</h1>
-        <ScopeSwitcher />
-      </div>
-      <Glass className="flex flex-col gap-1">
-        <Label>Saldo em contas</Label>
-        <Money
-          cents={balances.totalCents}
-          hidden={app.hidden}
-          className="text-[28px] font-semibold"
-        />
-        <Label>
-          {balances.counted} {balances.counted === 1 ? "conta" : "contas"} em {balances.banks}{" "}
-          {balances.banks === 1 ? "banco" : "bancos"} ·{" "}
-          {updatedLabel(balances.lastUpdate).toLowerCase()}
-        </Label>
-      </Glass>
-
-      {balances.items.length === 0 ? (
-        <Empty
-          title="Nenhum banco conectado"
-          text="Conecte pelo Open Finance. O Prumo só lê seus dados e nunca movimenta dinheiro."
-        />
-      ) : (
-        balances.items.map((item) => (
-          <ItemCard
-            key={item.id}
-            item={item}
-            accounts={balances.accounts.filter((account) => account.item_id === item.id)}
-            mine={item.user_id === app.userId}
+    <div className="flex flex-col gap-4">
+      <AppHeader />
+      <div className="flex flex-col gap-4 px-4">
+        <h1 className="px-1 font-display text-[1.75rem] font-semibold">Saldo em contas</h1>
+        <Glass className="flex flex-col gap-1">
+          <Label>Saldo em contas</Label>
+          <Money
+            cents={balances.totalCents}
             hidden={app.hidden}
-            onRenew={() => {
-              connect.open(item.id);
-            }}
+            className="text-[28px] font-semibold"
           />
-        ))
-      )}
+          <Label>
+            {balances.counted} {balances.counted === 1 ? "conta" : "contas"} em {balances.banks}{" "}
+            {balances.banks === 1 ? "banco" : "bancos"} ·{" "}
+            {updatedLabel(balances.lastUpdate).toLowerCase()}
+          </Label>
+        </Glass>
 
-      <Problem text={connect.problem} />
-      <Button
-        tone="vidro"
-        disabled={connect.pending}
-        onClick={() => {
-          connect.open(null);
-        }}
-      >
-        + Conectar banco
-      </Button>
+        {balances.items.length === 0 ? (
+          <Empty
+            title="Nenhum banco conectado"
+            text="Conecte pelo Open Finance. O Prumo só lê seus dados e nunca movimenta dinheiro."
+          />
+        ) : (
+          balances.items.map((item) => (
+            <ItemCard
+              key={item.id}
+              item={item}
+              accounts={balances.accounts.filter((account) => account.item_id === item.id)}
+              mine={item.user_id === app.userId}
+              hidden={app.hidden}
+              onRenew={() => {
+                connect.open(item.id);
+              }}
+            />
+          ))
+        )}
+
+        <Problem text={connect.problem} />
+        <Button
+          tone="vidro"
+          disabled={connect.pending}
+          onClick={() => {
+            connect.open(null);
+          }}
+        >
+          + Conectar banco
+        </Button>
+      </div>
     </div>
   );
 }

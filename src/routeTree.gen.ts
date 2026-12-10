@@ -17,7 +17,9 @@ import { Route as ConfirmarEmailRouteImport } from './routes/confirmar-email'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermosRouteImport } from './routes/termos'
+import { Route as AuthenticatedAtividadesRouteImport } from './routes/_authenticated/atividades'
 import { Route as AuthenticatedCartoesRouteImport } from './routes/_authenticated/cartoes'
+import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/chat'
 import { Route as AuthenticatedCompartilharRouteImport } from './routes/_authenticated/compartilhar'
 import { Route as AuthenticatedContasRouteImport } from './routes/_authenticated/contas'
 import { Route as AuthenticatedGastosRouteImport } from './routes/_authenticated/gastos'
@@ -68,9 +70,19 @@ const TermosRoute = TermosRouteImport.update({
   path: '/termos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAtividadesRoute = AuthenticatedAtividadesRouteImport.update({
+  id: '/atividades',
+  path: '/atividades',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCartoesRoute = AuthenticatedCartoesRouteImport.update({
   id: '/cartoes',
   path: '/cartoes',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedChatRoute = AuthenticatedChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedCompartilharRoute =
@@ -135,7 +147,9 @@ export interface FileRoutesByFullPath {
   '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/termos': typeof TermosRoute
+  '/atividades': typeof AuthenticatedAtividadesRoute
   '/cartoes': typeof AuthenticatedCartoesRoute
+  '/chat': typeof AuthenticatedChatRoute
   '/compartilhar': typeof AuthenticatedCompartilharRoute
   '/contas': typeof AuthenticatedContasRoute
   '/gastos': typeof AuthenticatedGastosRouteWithChildren
@@ -155,7 +169,9 @@ export interface FileRoutesByTo {
   '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/termos': typeof TermosRoute
+  '/atividades': typeof AuthenticatedAtividadesRoute
   '/cartoes': typeof AuthenticatedCartoesRoute
+  '/chat': typeof AuthenticatedChatRoute
   '/compartilhar': typeof AuthenticatedCompartilharRoute
   '/contas': typeof AuthenticatedContasRoute
   '/gastos': typeof AuthenticatedGastosRouteWithChildren
@@ -177,7 +193,9 @@ export interface FileRoutesById {
   '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/termos': typeof TermosRoute
+  '/_authenticated/atividades': typeof AuthenticatedAtividadesRoute
   '/_authenticated/cartoes': typeof AuthenticatedCartoesRoute
+  '/_authenticated/chat': typeof AuthenticatedChatRoute
   '/_authenticated/compartilhar': typeof AuthenticatedCompartilharRoute
   '/_authenticated/contas': typeof AuthenticatedContasRoute
   '/_authenticated/gastos': typeof AuthenticatedGastosRouteWithChildren
@@ -199,7 +217,9 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/reset-password'
     | '/termos'
+    | '/atividades'
     | '/cartoes'
+    | '/chat'
     | '/compartilhar'
     | '/contas'
     | '/gastos'
@@ -219,7 +239,9 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/reset-password'
     | '/termos'
+    | '/atividades'
     | '/cartoes'
+    | '/chat'
     | '/compartilhar'
     | '/contas'
     | '/gastos'
@@ -240,7 +262,9 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/reset-password'
     | '/termos'
+    | '/_authenticated/atividades'
     | '/_authenticated/cartoes'
+    | '/_authenticated/chat'
     | '/_authenticated/compartilhar'
     | '/_authenticated/contas'
     | '/_authenticated/gastos'
@@ -325,11 +349,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/atividades': {
+      id: '/_authenticated/atividades'
+      path: '/atividades'
+      fullPath: '/atividades'
+      preLoaderRoute: typeof AuthenticatedAtividadesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/cartoes': {
       id: '/_authenticated/cartoes'
       path: '/cartoes'
       fullPath: '/cartoes'
       preLoaderRoute: typeof AuthenticatedCartoesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/chat': {
+      id: '/_authenticated/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof AuthenticatedChatRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/compartilhar': {
@@ -417,7 +455,9 @@ const AuthenticatedGastosRouteWithChildren =
   AuthenticatedGastosRoute._addFileChildren(AuthenticatedGastosRouteChildren)
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAtividadesRoute: typeof AuthenticatedAtividadesRoute
   AuthenticatedCartoesRoute: typeof AuthenticatedCartoesRoute
+  AuthenticatedChatRoute: typeof AuthenticatedChatRoute
   AuthenticatedCompartilharRoute: typeof AuthenticatedCompartilharRoute
   AuthenticatedContasRoute: typeof AuthenticatedContasRoute
   AuthenticatedGastosRoute: typeof AuthenticatedGastosRouteWithChildren
@@ -427,7 +467,9 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAtividadesRoute: AuthenticatedAtividadesRoute,
   AuthenticatedCartoesRoute: AuthenticatedCartoesRoute,
+  AuthenticatedChatRoute: AuthenticatedChatRoute,
   AuthenticatedCompartilharRoute: AuthenticatedCompartilharRoute,
   AuthenticatedContasRoute: AuthenticatedContasRoute,
   AuthenticatedGastosRoute: AuthenticatedGastosRouteWithChildren,

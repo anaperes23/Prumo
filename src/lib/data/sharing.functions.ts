@@ -136,13 +136,11 @@ export const decideShare = createServerFn({ method: "POST" })
       text_hash: "compartilhamento-v1",
       details: { reader: request.requester_id, permissions: data.permissions },
     });
-    await supabaseAdmin
-      .from("notifications")
-      .insert({
-        user_id: request.requester_id,
-        type: "compartilhamento",
-        payload: { kind: "aprovado" },
-      });
+    await supabaseAdmin.from("notifications").insert({
+      user_id: request.requester_id,
+      type: "compartilhamento",
+      payload: { kind: "aprovado" },
+    });
     return error === null
       ? { ok: true, problem: null }
       : { ok: false, problem: "Não deu para aprovar agora." };

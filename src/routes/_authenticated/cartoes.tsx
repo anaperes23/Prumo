@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactElement } from "react";
 
-import { ScopeSwitcher } from "@/components/prumo/scope-switcher";
-import { Badge, Empty, Glass, Label, Money, TopTabs } from "@/components/prumo/ui";
+import { AppHeader } from "@/components/prumo/app-header";
+import { Badge, BankDot, Empty, Glass, Label, Money } from "@/components/prumo/ui";
 import type { BillStatus } from "@/lib/core/cards";
 import { futureInstallments } from "@/lib/core/cards";
 import { categoryName } from "@/lib/core/categories";
@@ -31,47 +31,70 @@ function Cards(): ReactElement {
   const [index, setIndex] = useState(0);
   const card = cards[Math.min(index, cards.length - 1)];
 
+  const billsCents = cards.reduce((sum, entry) => sum + entry.openCents, 0);
+  const next = cards
+    .flatMap((entry) => (entry.due === null ? [] : [{ due: entry.due, bank: entry.bankName }]))
+    .toSorted((a, b) => a.due.localeCompare(b.due))[0];
+
   return (
-    <div className="flex flex-col gap-4 px-4 pt-5">
-      <div className="flex items-center justify-end">
-        <ScopeSwitcher />
+    <div className="flex flex-col gap-4">
+      <AppHeader />
+      <div className="flex flex-col gap-4 px-4">
+        {card === undefined ? (
+          <Empty
+            title="Nenhum cartão"
+            text="Os cartões de crédito aparecem aqui quando um banco com cartão estiver conectado."
+          />
+        ) : (
+          <>
+            <Glass className="flex items-center justify-between gap-2 py-3.5">
+              <div className="flex flex-col gap-0.5">
+                <Label>
+                  Total em faturas · {cards.length} {cards.length === 1 ? "cartão" : "cartões"}
+                </Label>
+                <Money
+                  cents={billsCents}
+                  hidden={app.hidden}
+                  className="font-display text-[22px] font-semibold"
+                />
+              </div>
+              {next === undefined ? null : (
+                <div className="text-right text-xs text-suave">
+                  Próximo vencimento
+                  <div className="font-semibold text-foreground">
+                    {shortDate(next.due)} · {next.bank}
+                  </div>
+                </div>
+              )}
+            </Glass>
+            {cards.length > 1 ? (
+              <div role="tablist" aria-label="Escolher cartão" className="flex gap-2">
+                {cards.map((entry, position) => (
+                  <button
+                    key={entry.account.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={position === index}
+                    onClick={() => {
+                      setIndex(position);
+                    }}
+                    className={cn(
+                      "flex h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-full pr-2.5 pl-1.5 text-[13px] font-semibold",
+                      position === index
+                        ? "border-2 border-lima bg-lima/10"
+                        : "border border-white/30",
+                    )}
+                  >
+                    <BankDot name={entry.bankName} logo={entry.bankLogo} color={entry.bankColor} />
+                    <span className="truncate">{entry.bankName}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <CardDetail card={card} hidden={app.hidden} />
+          </>
+        )}
       </div>
-      <TopTabs />
-      {card === undefined ? (
-        <Empty
-          title="Nenhum cartão"
-          text="Os cartões de crédito aparecem aqui quando um banco com cartão estiver conectado."
-        />
-      ) : (
-        <>
-          {cards.length > 1 ? (
-            <div
-              role="tablist"
-              aria-label="Cartões"
-              className="no-scrollbar flex gap-2 overflow-x-auto"
-            >
-              {cards.map((entry, position) => (
-                <button
-                  key={entry.account.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={position === index}
-                  onClick={() => {
-                    setIndex(position);
-                  }}
-                  className={cn(
-                    "shrink-0 cursor-pointer rounded-full px-4 py-2 text-sm",
-                    position === index ? "bg-lima text-tinta" : "glass",
-                  )}
-                >
-                  {entry.bankName} {entry.account.number_last4 ?? ""}
-                </button>
-              ))}
-            </div>
-          ) : null}
-          <CardDetail card={card} hidden={app.hidden} />
-        </>
-      )}
     </div>
   );
 }
