@@ -252,13 +252,21 @@ interface ConnectBody {
   itemId?: string;
 }
 
+// No ambiente de teste a Pluggy pode guardar conexões antigas (de antes do banco v2, ou
+// criadas no Demo do painel). Conectores sem usuário e senha, como o MeuPluggy, têm sempre
+// as "mesmas credenciais", e com avoidDuplicates a Pluggy recusa uma nova (ITEM_USER_ALREADY_EXISTS).
+// Por isso a proteção contra duplicadas só fica ligada fora do sandbox.
+function avoidDuplicates(): boolean {
+  return process.env["VITE_PLUGGY_SANDBOX"] === "false";
+}
+
 // Token do widget, preso ao usuário (clientUserId). Com itemId abre a reconexão daquele banco.
 export async function createConnectToken(
   userId: string,
   itemId: string | null,
   webhookUrl: string | null,
 ): Promise<string> {
-  const options: ConnectOptions = { clientUserId: userId, avoidDuplicates: true };
+  const options: ConnectOptions = { clientUserId: userId, avoidDuplicates: avoidDuplicates() };
   if (webhookUrl !== null) {
     options.webhookUrl = webhookUrl;
   }

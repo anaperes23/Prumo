@@ -9,6 +9,24 @@ import { createConnectToken, registerItem } from "@/lib/data/banks.functions";
 
 const successSchema = z.object({ item: z.object({ id: z.string() }) });
 
+// O que o widget entrega em onError.
+export interface ConnectError {
+  readonly message: string;
+  readonly code?: string;
+}
+
+// Traduz o erro do widget. Os códigos da Pluggy vêm em inglês dentro de message.
+export function connectProblem(error: ConnectError): string {
+  const message = error.message;
+  if (message.includes("ITEM_USER_ALREADY_EXISTS") || message.includes("same credentials")) {
+    return "Esse banco já tem uma conexão na Pluggy. Apague a conexão antiga no painel da Pluggy (Demo > Connected Items) e tente de novo.";
+  }
+  if (message === "") {
+    return "A conexão não terminou. Tente de novo.";
+  }
+  return `A conexão não terminou: ${message}`;
+}
+
 export interface BankConnect {
   readonly open: (itemId: string | null) => void;
   readonly pending: boolean;
@@ -57,8 +75,8 @@ export function useBankConnect(): BankConnect {
         const id = parsed.data.item.id;
         void finishConnect(id);
       },
-      onError: () => {
-        setProblem("A conexão não terminou. Tente de novo.");
+      onError: (error) => {
+        setProblem(connectProblem(error));
       },
       onClose: () => {
         setPending(false);
