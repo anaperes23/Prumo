@@ -120,6 +120,7 @@ export interface CardView {
   // Fatura aberta (a próxima, que ainda recebe compras).
   readonly openCents: number;
   readonly openDue: string | null;
+  readonly openClosing: string | null;
   // Fatura a pagar agora: a fechada que ainda vai vencer, ou a aberta quando não há fechada.
   readonly billCents: number;
   readonly closing: string | null;
@@ -211,6 +212,7 @@ export function useCards(): ReadonlyArray<CardView> {
       color: item?.connector_color ?? null,
       openCents,
       openDue: dates.due,
+      openClosing: dates.closing,
       billCents: shown.cents,
       closing: shown.closing,
       due: shown.due,

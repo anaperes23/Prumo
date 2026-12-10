@@ -222,3 +222,40 @@ export function currentBill(
     status: pending.status,
   };
 }
+
+// Fatura (mês do vencimento) em que cai um lançamento: a do primeiro fechamento no dia ou depois.
+// `closing` é um fechamento conhecido do cartão; o dia dele se repete todo mês.
+export function billMonthFor(date: string, closing: string): string {
+  const closingDay = Number(closing.slice(8, 10));
+  const day = Number(date.slice(8, 10));
+  const closingMonth = day <= closingDay ? monthOf(date) : addMonths(monthOf(date), 1);
+  const due = addDays(`${closingMonth}-${String(closingDay).padStart(2, "0")}`, DAYS_BEFORE_DUE);
+  return monthOf(due);
+}
+
+// Próximas faturas a partir das parcelas que o banco já mandou com data futura.
+// Sem essas parcelas, projeta a partir das parcelas já lançadas (futureInstallments).
+export function upcomingBills(
+  upcoming: ReadonlyArray<CardTransaction>,
+  known: ReadonlyArray<CardTransaction>,
+  closing: string | null,
+  currentMonth: string,
+  months: number,
+): ReadonlyArray<FutureMonth> {
+  const future = upcoming.filter((tx) => !tx.isCardPayment);
+  if (future.length === 0 || closing === null) {
+    return futureInstallments(known, currentMonth, months);
+  }
+  const nextDue = billMonthFor(closing, closing);
+  const totals = new Map<string, number>();
+  for (const tx of future) {
+    const month = billMonthFor(tx.localDate, closing);
+    if (month > nextDue && month <= addMonths(nextDue, months)) {
+      totals.set(month, (totals.get(month) ?? 0) + tx.amountCents);
+    }
+  }
+  return Array.from({ length: months }, (_, index) => {
+    const month = addMonths(nextDue, index + 1);
+    return { month, cents: totals.get(month) ?? 0 };
+  });
+}

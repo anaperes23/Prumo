@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { findAmountCents, findWhen, guessCategory, interpret } from "@/lib/core/agent";
 import type { FlowTransaction } from "@/lib/core/flows";
 import { inflowGroup, outflowGroup, summarizeFlows } from "@/lib/core/flows";
-import { currentBill } from "@/lib/core/cards";
+import type { CardTransaction } from "@/lib/core/cards";
+import { billMonthFor, currentBill, upcomingBills } from "@/lib/core/cards";
 import { investmentCategory } from "@/lib/core/investments";
 
 function tx(partial: Partial<FlowTransaction>): FlowTransaction {
@@ -184,5 +185,38 @@ describe("fatura do mês", () => {
       totalInstallments: null,
     };
     expect(currentBill([bill], [paid], "2026-12-10", open)).toBe(open);
+  });
+});
+
+function parcela(localDate: string, amountCents: number): CardTransaction {
+  return {
+    localDate,
+    amountCents,
+    status: "PENDING",
+    billId: null,
+    isCardPayment: false,
+    installmentNumber: 2,
+    totalInstallments: 6,
+  };
+}
+
+describe("próximas faturas", () => {
+  it("põe cada lançamento na fatura do primeiro fechamento depois dele", () => {
+    expect(billMonthFor("2027-01-31", "2027-01-02")).toBe("2027-02");
+    expect(billMonthFor("2027-01-02", "2027-01-02")).toBe("2027-01");
+  });
+
+  it("separa as parcelas futuras por fatura, depois da aberta", () => {
+    const months = upcomingBills(
+      [parcela("2026-12-20", 999), parcela("2027-01-31", 1000), parcela("2027-02-28", 2000)],
+      [],
+      "2027-01-02",
+      "2026-12",
+      2,
+    );
+    expect(months).toEqual([
+      { month: "2027-02", cents: 1000 },
+      { month: "2027-03", cents: 2000 },
+    ]);
   });
 });
