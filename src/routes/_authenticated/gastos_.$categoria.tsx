@@ -21,7 +21,7 @@ const searchSchema = z.object({
 });
 type Search = z.infer<typeof searchSchema>;
 
-export const Route = createFileRoute("/_authenticated/gastos/$categoria")({
+export const Route = createFileRoute("/_authenticated/gastos_/$categoria")({
   validateSearch: (search): Search => {
     const parsed = searchSchema.safeParse(search);
     return parsed.success ? parsed.data : {};

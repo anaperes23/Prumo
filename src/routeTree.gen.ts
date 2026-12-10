@@ -27,7 +27,7 @@ import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedInvestimentosRouteImport } from './routes/_authenticated/investimentos'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as SincronizandoItemIdRouteImport } from './routes/sincronizando.$itemId'
-import { Route as AuthenticatedGastosCategoriaRouteImport } from './routes/_authenticated/gastos.$categoria'
+import { Route as AuthenticatedGastosCategoriaRouteImport } from './routes/_authenticated/gastos_.$categoria'
 import { Route as ApiPublicJobsSyncRouteImport } from './routes/api/public/jobs/sync'
 import { Route as ApiPublicPluggyWebhookRouteImport } from './routes/api/public/pluggy/webhook'
 
@@ -124,9 +124,9 @@ const SincronizandoItemIdRoute = SincronizandoItemIdRouteImport.update({
 } as any)
 const AuthenticatedGastosCategoriaRoute =
   AuthenticatedGastosCategoriaRouteImport.update({
-    id: '/$categoria',
-    path: '/$categoria',
-    getParentRoute: () => AuthenticatedGastosRoute,
+    id: '/gastos_/$categoria',
+    path: '/gastos/$categoria',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const ApiPublicJobsSyncRoute = ApiPublicJobsSyncRouteImport.update({
   id: '/api/public/jobs/sync',
@@ -152,7 +152,7 @@ export interface FileRoutesByFullPath {
   '/compartilhar': typeof AuthenticatedCompartilharRoute
   '/contas': typeof AuthenticatedContasRoute
   '/conversa': typeof AuthenticatedConversaRoute
-  '/gastos': typeof AuthenticatedGastosRouteWithChildren
+  '/gastos': typeof AuthenticatedGastosRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/investimentos': typeof AuthenticatedInvestimentosRoute
   '/perfil': typeof AuthenticatedPerfilRoute
@@ -174,7 +174,7 @@ export interface FileRoutesByTo {
   '/compartilhar': typeof AuthenticatedCompartilharRoute
   '/contas': typeof AuthenticatedContasRoute
   '/conversa': typeof AuthenticatedConversaRoute
-  '/gastos': typeof AuthenticatedGastosRouteWithChildren
+  '/gastos': typeof AuthenticatedGastosRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/investimentos': typeof AuthenticatedInvestimentosRoute
   '/perfil': typeof AuthenticatedPerfilRoute
@@ -198,12 +198,12 @@ export interface FileRoutesById {
   '/_authenticated/compartilhar': typeof AuthenticatedCompartilharRoute
   '/_authenticated/contas': typeof AuthenticatedContasRoute
   '/_authenticated/conversa': typeof AuthenticatedConversaRoute
-  '/_authenticated/gastos': typeof AuthenticatedGastosRouteWithChildren
+  '/_authenticated/gastos': typeof AuthenticatedGastosRoute
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
   '/_authenticated/investimentos': typeof AuthenticatedInvestimentosRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/sincronizando/$itemId': typeof SincronizandoItemIdRoute
-  '/_authenticated/gastos/$categoria': typeof AuthenticatedGastosCategoriaRoute
+  '/_authenticated/gastos_/$categoria': typeof AuthenticatedGastosCategoriaRoute
   '/api/public/jobs/sync': typeof ApiPublicJobsSyncRoute
   '/api/public/pluggy/webhook': typeof ApiPublicPluggyWebhookRoute
 }
@@ -272,7 +272,7 @@ export interface FileRouteTypes {
     | '/_authenticated/investimentos'
     | '/_authenticated/perfil'
     | '/sincronizando/$itemId'
-    | '/_authenticated/gastos/$categoria'
+    | '/_authenticated/gastos_/$categoria'
     | '/api/public/jobs/sync'
     | '/api/public/pluggy/webhook'
   fileRoutesById: FileRoutesById
@@ -419,12 +419,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SincronizandoItemIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/gastos/$categoria': {
-      id: '/_authenticated/gastos/$categoria'
-      path: '/$categoria'
+    '/_authenticated/gastos_/$categoria': {
+      id: '/_authenticated/gastos_/$categoria'
+      path: '/gastos/$categoria'
       fullPath: '/gastos/$categoria'
       preLoaderRoute: typeof AuthenticatedGastosCategoriaRouteImport
-      parentRoute: typeof AuthenticatedGastosRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/jobs/sync': {
       id: '/api/public/jobs/sync'
@@ -443,27 +443,17 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AuthenticatedGastosRouteChildren {
-  AuthenticatedGastosCategoriaRoute: typeof AuthenticatedGastosCategoriaRoute
-}
-
-const AuthenticatedGastosRouteChildren: AuthenticatedGastosRouteChildren = {
-  AuthenticatedGastosCategoriaRoute: AuthenticatedGastosCategoriaRoute,
-}
-
-const AuthenticatedGastosRouteWithChildren =
-  AuthenticatedGastosRoute._addFileChildren(AuthenticatedGastosRouteChildren)
-
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAtividadesRoute: typeof AuthenticatedAtividadesRoute
   AuthenticatedCartoesRoute: typeof AuthenticatedCartoesRoute
   AuthenticatedCompartilharRoute: typeof AuthenticatedCompartilharRoute
   AuthenticatedContasRoute: typeof AuthenticatedContasRoute
   AuthenticatedConversaRoute: typeof AuthenticatedConversaRoute
-  AuthenticatedGastosRoute: typeof AuthenticatedGastosRouteWithChildren
+  AuthenticatedGastosRoute: typeof AuthenticatedGastosRoute
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
   AuthenticatedInvestimentosRoute: typeof AuthenticatedInvestimentosRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
+  AuthenticatedGastosCategoriaRoute: typeof AuthenticatedGastosCategoriaRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -472,10 +462,11 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCompartilharRoute: AuthenticatedCompartilharRoute,
   AuthenticatedContasRoute: AuthenticatedContasRoute,
   AuthenticatedConversaRoute: AuthenticatedConversaRoute,
-  AuthenticatedGastosRoute: AuthenticatedGastosRouteWithChildren,
+  AuthenticatedGastosRoute: AuthenticatedGastosRoute,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
   AuthenticatedInvestimentosRoute: AuthenticatedInvestimentosRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
+  AuthenticatedGastosCategoriaRoute: AuthenticatedGastosCategoriaRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
