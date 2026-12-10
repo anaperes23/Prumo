@@ -17,7 +17,7 @@ export function Screen({
         className={cn(
           "app-fundo relative mx-auto min-h-dvh w-full max-w-[460px] overflow-x-hidden pt-[env(safe-area-inset-top)] text-foreground",
           nav
-            ? "pb-[calc(6.5rem+env(safe-area-inset-bottom))]"
+            ? "pb-[calc(10.5rem+env(safe-area-inset-bottom))]"
             : "pb-[max(1.5rem,env(safe-area-inset-bottom))]",
           className,
         )}
@@ -180,8 +180,13 @@ export function TopTabs(): ReactElement {
 }
 
 const BOTTOM = [
-  { to: "/inicio", label: "Início", icon: House, also: ["/cartoes", "/investimentos"] },
-  { to: "/gastos", label: "Gastos", icon: ChartColumn, also: [] },
+  {
+    to: "/inicio",
+    label: "Início",
+    icon: House,
+    also: ["/cartoes", "/investimentos", "/atividades"],
+  },
+  { to: "/gastos", label: "Saídas", icon: ChartColumn, also: [] },
   { to: "/contas", label: "Contas", icon: Building2, also: [] },
   { to: "/perfil", label: "Perfil", icon: UserRound, also: ["/compartilhar"] },
 ] as const;

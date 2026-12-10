@@ -2,11 +2,13 @@
 import { supabase } from "@/integrations/supabase/client";
 import type {
   AccountRow,
+  AgentMessageRow,
   BillRow,
   InvestmentRow,
   ItemRow,
   PortfolioSnapshotRow,
   ProfileRow,
+  ReminderRow,
   ShareGrantRow,
   ShareRequestRow,
   SpendDailyRow,
@@ -280,4 +282,53 @@ export async function avatarUrl(path: string | null): Promise<string | null> {
   }
   const { data } = await supabase.storage.from("avatars").createSignedUrl(path, 3600);
   return data?.signedUrl ?? null;
+}
+
+// Conversa do app com o agente, da mais antiga para a mais nova (últimas 80).
+export function agentMessagesOptions(userId: string): Lookup<Array<AgentMessageRow>> {
+  return {
+    queryKey: ["agent-messages", userId],
+    queryFn: async (): Promise<Array<AgentMessageRow>> => {
+      const latest = await rows(
+        supabase
+          .from("agent_messages")
+          .select("*")
+          .eq("user_id", userId)
+          .eq("channel", "app")
+          .order("created_at", { ascending: false })
+          .limit(80),
+      );
+      return latest.toReversed();
+    },
+  };
+}
+
+export function remindersOptions(userId: string): Lookup<Array<ReminderRow>> {
+  return {
+    queryKey: ["reminders", userId],
+    queryFn: (): Promise<Array<ReminderRow>> =>
+      rows(
+        supabase
+          .from("reminders")
+          .select("*")
+          .eq("user_id", userId)
+          .is("done_at", null)
+          .order("due_date"),
+      ),
+  };
+}
+
+// Avisos não lidos (o ponto verde do sininho).
+export function unreadOptions(userId: string): Lookup<number> {
+  return {
+    queryKey: ["unread", userId],
+    queryFn: async (): Promise<number> => {
+      const { count, error } = await supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .is("read_at", null);
+      return error === null ? (count ?? 0) : 0;
+    },
+  };
 }

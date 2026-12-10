@@ -3,17 +3,12 @@ import { ChevronRight } from "lucide-react";
 import { z } from "zod";
 import type { ReactElement } from "react";
 
-import { ScopeSwitcher } from "@/components/prumo/scope-switcher";
+import { CashFlow, OUTFLOW_COLOR, sliceColor } from "@/components/prumo/charts";
 import { Empty, Glass, Label, Money } from "@/components/prumo/ui";
 import { addMonths } from "@/lib/core/dates";
+import { formatCents } from "@/lib/core/money";
 import { useApp } from "@/lib/data/app-context";
-import {
-  categoryColor,
-  currentMonth,
-  monthName,
-  monthYear,
-  useMonthSpending,
-} from "@/lib/data/views";
+import { currentMonth, monthName, monthYear, useMonthFlows } from "@/lib/data/views";
 
 const searchSchema = z.object({
   mes: z
@@ -28,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/gastos")({
     const parsed = searchSchema.safeParse(search);
     return parsed.success ? parsed.data : {};
   },
-  head: () => ({ meta: [{ title: "Gastos — Prumo" }] }),
+  head: () => ({ meta: [{ title: "Saídas — Prumo" }] }),
   component: Spending,
 });
 
@@ -39,107 +34,153 @@ function Spending(): ReactElement {
   const now = currentMonth();
   const { mes = now } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const summary = useMonthSpending(mes);
-  const biggest = summary.categories[0]?.cents ?? 1;
+  const flows = useMonthFlows(mes);
   const months = Array.from({ length: MONTHS_BACK }, (_, index) => addMonths(now, -index));
-  const previousName = monthName(addMonths(mes, -1)).slice(0, 3).toLowerCase();
+  const biggest = flows.monthCategories[0]?.cents ?? 1;
+  const money = (cents: number): string => (app.hidden ? "R$ •••" : formatCents(cents));
 
   return (
-    <div className="flex flex-col gap-4 px-4 pt-5">
+    <div className="flex flex-col gap-4 px-4">
       <div className="flex items-center justify-between gap-2 px-1">
-        <h1 className="font-display text-[1.75rem] font-semibold">Gastos</h1>
-        <ScopeSwitcher />
+        <h1 className="font-display text-[1.75rem] font-semibold">Saídas</h1>
+        <label htmlFor="mes" className="sr-only">
+          Mês
+        </label>
+        <select
+          id="mes"
+          value={mes}
+          onChange={(event) => {
+            void navigate({ search: { mes: event.target.value }, replace: true });
+          }}
+          className="glass h-11 rounded-full px-4 text-sm"
+        >
+          {months.map((month) => (
+            <option key={month} value={month} className="bg-tinta">
+              {monthYear(month)}
+            </option>
+          ))}
+        </select>
       </div>
-      <label htmlFor="mes" className="sr-only">
-        Mês
-      </label>
-      <select
-        id="mes"
-        value={mes}
-        onChange={(event) => {
-          void navigate({ search: { mes: event.target.value }, replace: true });
-        }}
-        className="glass h-11 w-fit rounded-full px-4 text-sm"
-      >
-        {months.map((month) => (
-          <option key={month} value={month} className="bg-tinta">
-            {monthYear(month)}
-          </option>
-        ))}
-      </select>
 
       <Glass className="flex flex-col gap-3">
-        <Label>{mes === now ? "Total do mês até hoje" : "Total do mês"}</Label>
-        <div className="flex items-end justify-between gap-2">
-          <Money
-            cents={summary.totalCents}
-            hidden={app.hidden}
-            className="text-[28px] font-semibold"
+        <div className="text-[11px] font-semibold tracking-wider text-suave uppercase">
+          Fluxo de caixa · {monthName(mes)}
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          <Figure label="Entrou" value={money(flows.inCents)} tone="text-lima" />
+          <Figure label="Saiu" value={money(flows.outCents)} tone="text-coral" />
+          <Figure
+            label={flows.leftCents >= 0 ? "Sobrou" : "Faltou"}
+            value={money(Math.abs(flows.leftCents))}
+            tone={flows.leftCents >= 0 ? "text-foreground" : "text-coral"}
           />
-          {summary.change === null ? null : (
-            <span className={summary.change > 0 ? "text-sm text-coral" : "text-sm text-lima"}>
-              {summary.change > 0 ? "↑" : "↓"} {Math.round(Math.abs(summary.change) * 100)}% vs.{" "}
-              {previousName}
-            </span>
-          )}
         </div>
-        <div aria-hidden="true" className="flex gap-[3px]">
-          {summary.categories.map((category, index) => (
+        {flows.inCents === 0 && flows.outCents === 0 ? (
+          <p className="text-sm text-suave">Ainda não há entradas nem saídas neste mês.</p>
+        ) : (
+          <>
+            <CashFlow flows={flows} hidden={app.hidden} monthName={monthName(mes)} />
+            <p className="text-xs text-suave">
+              Arraste para o lado para ver as categorias dos gastos do mês →
+            </p>
+          </>
+        )}
+      </Glass>
+
+      <Glass className="flex flex-col gap-1">
+        <Label className="pb-1">Por tipo de saída</Label>
+        {flows.outflows.length === 0 ? (
+          <p className="text-sm text-suave">Nenhuma saída neste mês.</p>
+        ) : null}
+        {flows.outflows.map((group) => (
+          <div
+            key={group.id}
+            className="flex items-center gap-3 border-b border-white/10 py-2.5 last:border-b-0"
+          >
             <span
-              key={category.id}
-              className={`h-3 rounded-[3px] ${categoryColor(index)}`}
-              style={{ flex: category.cents }}
+              aria-hidden="true"
+              className="size-3 shrink-0 rounded-full"
+              style={{ background: OUTFLOW_COLOR[group.id] }}
             />
-          ))}
-        </div>
-        <p className="text-xs text-suave">
-          Contas e cartões. Transferências entre suas contas, pagamento de fatura e investimentos
-          ficam fora do total.
+            <div className="min-w-0 flex-1">
+              <div className="text-[15px] font-medium">{group.name}</div>
+              <Label>{group.note}</Label>
+            </div>
+            <span className="text-xs text-suave">{Math.round(group.share * 100)}%</span>
+            <Money cents={group.cents} hidden={app.hidden} className="text-[15px] font-semibold" />
+          </div>
+        ))}
+        <p className="pt-2 text-xs text-suave">
+          Contas e cartões dos bancos conectados. Transferências entre suas contas e pagamento de
+          fatura ficam fora do total.
         </p>
       </Glass>
 
-      {summary.categories.length === 0 ? (
+      {flows.monthCategories.length === 0 ? (
         <Empty
-          title="Sem gastos neste mês"
+          title="Sem gastos do mês"
           text="Quando houver compras ou débitos, eles aparecem aqui por categoria."
         />
       ) : (
-        <ul className="flex flex-col gap-2">
-          {summary.categories.map((category, index) => (
-            <li key={category.id}>
-              <Link
-                to="/gastos/$categoria"
-                params={{ categoria: category.id }}
-                search={{ mes }}
-                className="glass flex items-center gap-3 rounded-card p-4"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`size-2.5 shrink-0 rounded-full ${categoryColor(index)}`}
-                />
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <div className="flex justify-between gap-2 text-sm">
-                    <span className="font-medium">{category.name}</span>
-                    <Money cents={category.cents} hidden={app.hidden} />
+        <section className="flex flex-col gap-2">
+          <h2 className="px-1 text-[15px] font-semibold">Gastos do mês por categoria</h2>
+          <ul className="flex flex-col gap-2">
+            {flows.monthCategories.map((category, index) => (
+              <li key={category.id}>
+                <Link
+                  to="/gastos/$categoria"
+                  params={{ categoria: category.id }}
+                  search={{ mes }}
+                  className="glass flex items-center gap-3 rounded-card p-4"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="size-2.5 shrink-0 rounded-full"
+                    style={{ background: sliceColor(index) }}
+                  />
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <div className="flex justify-between gap-2 text-sm">
+                      <span className="font-medium">{category.name}</span>
+                      <Money cents={category.cents} hidden={app.hidden} />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="h-1 flex-1 rounded-full bg-white/10">
+                        <span
+                          className="block h-1 rounded-full"
+                          style={{
+                            width: `${String((category.cents / biggest) * 100)}%`,
+                            background: sliceColor(index),
+                          }}
+                        />
+                      </span>
+                      <span className="w-9 text-right text-xs text-suave">
+                        {Math.round(category.share * 100)}%
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="h-1 flex-1 rounded-full bg-white/10">
-                      <span
-                        className={`block h-1 rounded-full ${categoryColor(index)}`}
-                        style={{ width: `${String((category.cents / biggest) * 100)}%` }}
-                      />
-                    </span>
-                    <span className="w-9 text-right text-xs text-suave">
-                      {Math.round(category.share * 100)}%
-                    </span>
-                  </div>
-                </div>
-                <ChevronRight className="size-4 text-suave" />
-              </Link>
-            </li>
-          ))}
-        </ul>
+                  <ChevronRight className="size-4 text-suave" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link to="/conversa" className="px-1 text-sm font-semibold text-lima">
+            Mudar a categoria de uma compra com o agente
+          </Link>
+        </section>
       )}
+    </div>
+  );
+}
+
+function Figure({
+  label,
+  value,
+  tone,
+}: Readonly<{ label: string; value: string; tone: string }>): ReactElement {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <Label>{label}</Label>
+      <span className={`money truncate font-display text-[15px] font-semibold ${tone}`}>{value}</span>
     </div>
   );
 }

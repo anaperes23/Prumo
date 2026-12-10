@@ -59,6 +59,19 @@ export type AgentMessageRow = {
   created_at: string;
 };
 
+export type ReminderRow = {
+  id: string;
+  user_id: string;
+  title: string;
+  due_date: string;
+  due_time: string;
+  monthly_day: number | null;
+  amount_cents: number | null;
+  done_at: string | null;
+  source_message_id: string | null;
+  created_at: string;
+};
+
 export type NotificationSettingRow = {
   user_id: string;
   type: string;
@@ -496,6 +509,10 @@ export type Database = {
       >;
       share_blocks: Table<ShareBlockRow, "created_at">;
       share_audit_log: Table<ShareAuditRow, "id" | "channel" | "at">;
+      reminders: Table<
+        ReminderRow,
+        "id" | "due_time" | "monthly_day" | "amount_cents" | "done_at" | "source_message_id" | "created_at"
+      >;
     };
     Views: { [_ in never]: never };
     Functions: {

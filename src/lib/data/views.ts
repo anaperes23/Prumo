@@ -1,12 +1,22 @@
 // Montagem dos números de cada tela a partir das linhas do banco e das regras puras de src/lib/core.
 import { useSuspenseQuery } from "@tanstack/react-query";
 
-import type { AccountRow, BillRow, ItemRow, TransactionRow } from "@/integrations/supabase/types";
+import type {
+  AccountRow,
+  BillRow,
+  InvestmentRow,
+  ItemRow,
+  TransactionRow,
+} from "@/integrations/supabase/types";
 import type { Bill, BillStatus, CardTransaction, LimitUsage } from "@/lib/core/cards";
 import { billStatus, limitUsage, nextDates, openBillCents } from "@/lib/core/cards";
 import { addDays, monthOf, todayInSaoPaulo } from "@/lib/core/dates";
 import type { DailyPoint, PeriodChange, Period } from "@/lib/core/investments";
 import { changeForPeriod } from "@/lib/core/investments";
+import type { MonthFlows } from "@/lib/core/flows";
+import { summarizeFlows, toFlowTransaction } from "@/lib/core/flows";
+import type { InvestmentCategoryId } from "@/lib/core/investments";
+import { INVESTMENT_CATEGORIES, investmentCategory } from "@/lib/core/investments";
 import { countsInTotals } from "@/lib/core/items";
 import type { MonthSummary } from "@/lib/core/spending";
 import { summarizeMonth } from "@/lib/core/spending";
@@ -101,6 +111,8 @@ function addMonthsKey(month: string, delta: number): string {
 export interface CardView {
   readonly account: AccountRow;
   readonly bankName: string;
+  // Cor do banco que a Pluggy manda (sem #), quando manda.
+  readonly color: string | null;
   readonly openCents: number;
   readonly closing: string | null;
   readonly due: string | null;
@@ -168,6 +180,7 @@ export function useCards(): ReadonlyArray<CardView> {
     return {
       account,
       bankName: item?.connector_name ?? "Banco",
+      color: item?.connector_color ?? null,
       openCents,
       closing: dates.closing,
       due: dates.due,
@@ -262,4 +275,65 @@ export function updatedLabel(instant: string | null): string {
       ? "hoje"
       : `em ${shortDate(todayInSaoPaulo(new Date(instant)))}`;
   return `Atualizado ${day} às ${TIME.format(new Date(instant))}`;
+}
+
+function monthEnd(month: string): string {
+  return addDays(`${addMonthsKey(month, 1)}-01`, -1);
+}
+
+// Entradas e saídas do mês (Início, Saídas e o fluxo de caixa).
+export function useMonthFlows(month: string): MonthFlows & {
+  readonly transactions: ReadonlyArray<TransactionRow>;
+} {
+  const owners = useOwners("gastos");
+  const { data: items } = useSuspenseQuery(itemsOptions(owners));
+  const { data: accounts } = useSuspenseQuery(accountsOptions(owners));
+  const { data: transactions } = useSuspenseQuery(
+    transactionsOptions({
+      owners,
+      fromDate: `${month}-01`,
+      toDate: monthEnd(month),
+      accountIds: null,
+      categoryId: null,
+    }),
+  );
+  const blocked = blockedItemIds(items);
+  const types = new Map(accounts.map((account) => [account.id, account.type]));
+  const counted = transactions.filter((tx) => tx.item_id === null || !blocked.has(tx.item_id));
+  return {
+    ...summarizeFlows(
+      counted.map((tx) => toFlowTransaction(tx, types)),
+      month,
+    ),
+    transactions: counted,
+  };
+}
+
+export interface InvestmentGroup {
+  readonly id: InvestmentCategoryId;
+  readonly name: string;
+  readonly cents: number;
+  readonly share: number;
+  readonly investments: ReadonlyArray<InvestmentRow>;
+}
+
+// Carteira por categoria do mercado, da maior para a menor.
+export function groupInvestments(
+  investments: ReadonlyArray<InvestmentRow>,
+): ReadonlyArray<InvestmentGroup> {
+  const total = investments.reduce((sum, inv) => sum + inv.gross_cents, 0);
+  return INVESTMENT_CATEGORIES.flatMap((category) => {
+    const own = investments.filter(
+      (inv) => investmentCategory(inv.type, inv.subtype) === category.id,
+    );
+    const cents = own.reduce((sum, inv) => sum + inv.gross_cents, 0);
+    return own.length === 0
+      ? []
+      : [{ ...category, cents, share: total === 0 ? 0 : cents / total, investments: own }];
+  }).toSorted((a, b) => b.cents - a.cents);
+}
+
+// Cor do cartão na tela: a cor do banco quando a Pluggy manda, senão o violeta do Prumo.
+export function cardColor(card: CardView): string {
+  return card.color === null || card.color === "" ? "var(--violeta)" : `#${card.color.replace("#", "")}`;
 }
