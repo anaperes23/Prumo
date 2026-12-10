@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { findAmountCents, findWhen, guessCategory, interpret } from "@/lib/core/agent";
 import type { FlowTransaction } from "@/lib/core/flows";
 import { inflowGroup, outflowGroup, summarizeFlows } from "@/lib/core/flows";
+import { currentBill } from "@/lib/core/cards";
 import { investmentCategory } from "@/lib/core/investments";
 
 function tx(partial: Partial<FlowTransaction>): FlowTransaction {
@@ -155,5 +156,33 @@ describe("agente", () => {
       question: { kind: "saldo" },
     });
     expect(interpret("oi", today)).toEqual({ kind: "ajuda" });
+  });
+});
+
+describe("fatura do mês", () => {
+  const bill = { id: "b1", dueDate: "2026-12-14", closingDate: null, totalCents: 651_471 };
+  const open = { cents: 0, closing: "2027-01-07", due: "2027-01-14", status: "aberta" as const };
+
+  it("mostra a fatura fechada que ainda vai vencer", () => {
+    expect(currentBill([bill], [], "2026-12-10", open)).toEqual({
+      cents: 651_471,
+      closing: "2026-12-07",
+      due: "2026-12-14",
+      status: "fechada",
+    });
+  });
+
+  it("volta para a aberta depois do vencimento ou do pagamento", () => {
+    expect(currentBill([bill], [], "2026-12-15", open)).toBe(open);
+    const paid = {
+      localDate: "2026-12-09",
+      amountCents: -651_471,
+      status: "POSTED",
+      billId: null,
+      isCardPayment: true,
+      installmentNumber: null,
+      totalInstallments: null,
+    };
+    expect(currentBill([bill], [paid], "2026-12-10", open)).toBe(open);
   });
 });

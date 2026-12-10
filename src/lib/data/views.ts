@@ -9,7 +9,7 @@ import type {
   TransactionRow,
 } from "@/integrations/supabase/types";
 import type { Bill, BillStatus, CardTransaction, LimitUsage } from "@/lib/core/cards";
-import { billStatus, limitUsage, nextDates, openBillCents } from "@/lib/core/cards";
+import { billStatus, currentBill, limitUsage, nextDates, openBillCents } from "@/lib/core/cards";
 import { addDays, monthOf, todayInSaoPaulo } from "@/lib/core/dates";
 import type { MonthFlows } from "@/lib/core/flows";
 import { summarizeFlows, toFlowTransaction } from "@/lib/core/flows";
@@ -116,7 +116,11 @@ export interface CardView {
   readonly bankName: string;
   // Cor do banco que a Pluggy manda (sem #), quando manda.
   readonly color: string | null;
+  // Fatura aberta (a próxima, que ainda recebe compras).
   readonly openCents: number;
+  readonly openDue: string | null;
+  // Fatura a pagar agora: a fechada que ainda vai vencer, ou a aberta quando não há fechada.
+  readonly billCents: number;
   readonly closing: string | null;
   readonly due: string | null;
   readonly status: BillStatus;
@@ -180,14 +184,22 @@ export function useCards(): ReadonlyArray<CardView> {
       .map((bill) => ({ bill, status: billStatus(toBill(bill), cardTx, today) }))
       .filter((entry) => entry.status !== "aberta");
     const item = items.find((entry) => entry.id === account.item_id);
+    const shown = currentBill(cardBills, cardTx, today, {
+      cents: openCents,
+      closing: dates.closing,
+      due: dates.due,
+      status: "aberta",
+    });
     return {
       account,
       bankName: item?.connector_name ?? "Banco",
       color: item?.connector_color ?? null,
       openCents,
-      closing: dates.closing,
-      due: dates.due,
-      status: "aberta",
+      openDue: dates.due,
+      billCents: shown.cents,
+      closing: shown.closing,
+      due: shown.due,
+      status: shown.status,
       usage: limitUsage(account.credit_limit_cents, null, account.available_limit_cents),
       closedBills: closed,
       recent: own.filter((tx) => !tx.is_card_payment).slice(0, 20),

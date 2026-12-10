@@ -46,7 +46,7 @@ function Home(): ReactElement {
         ? "Visão de vocês dois"
         : `Olá, ${firstName(app.me.profile.display_name)}`;
   const noBanks = balances.items.length === 0;
-  const billsCents = cards.reduce((sum, card) => sum + Math.max(0, card.openCents), 0);
+  const billsCents = cards.reduce((sum, card) => sum + Math.max(0, card.billCents), 0);
   const nextDue = cards
     .filter((card) => card.due !== null)
     .toSorted((a, b) => (a.due ?? "").localeCompare(b.due ?? ""))[0];

@@ -168,3 +168,38 @@ export function futureInstallments(
     return { month, cents: totals.get(month) ?? 0 };
   });
 }
+
+export interface CurrentBill {
+  readonly cents: number;
+  readonly closing: string | null;
+  readonly due: string | null;
+  readonly status: BillStatus;
+}
+
+// A fatura que importa hoje: a que já fechou e ainda vai vencer (sem pagamento), senão a aberta.
+// Entre o fechamento e o vencimento a fatura aberta fica quase vazia, mas a conta a pagar é a fechada.
+export function currentBill(
+  bills: ReadonlyArray<Bill>,
+  payments: ReadonlyArray<CardTransaction>,
+  today: string,
+  open: CurrentBill,
+): CurrentBill {
+  const pending = bills
+    .flatMap((bill) => {
+      if (inferClosingDate(bill) > today || bill.dueDate < today) {
+        return [];
+      }
+      const status = billStatus(bill, payments, today);
+      return status === "paga" ? [] : [{ bill, status }];
+    })
+    .toSorted((a, b) => a.bill.dueDate.localeCompare(b.bill.dueDate))[0];
+  if (pending === undefined) {
+    return open;
+  }
+  return {
+    cents: pending.bill.totalCents,
+    closing: inferClosingDate(pending.bill),
+    due: pending.bill.dueDate,
+    status: pending.status,
+  };
+}

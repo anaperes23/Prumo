@@ -29,7 +29,7 @@ function Cards(): ReactElement {
   const cards = useCards();
   const [index, setIndex] = useState(0);
   const card = cards[Math.min(index, cards.length - 1)];
-  const total = cards.reduce((sum, entry) => sum + Math.max(0, entry.openCents), 0);
+  const total = cards.reduce((sum, entry) => sum + Math.max(0, entry.billCents), 0);
   const next = cards
     .filter((entry) => entry.due !== null)
     .toSorted((x, y) => (x.due ?? "").localeCompare(y.due ?? ""))[0];
@@ -147,10 +147,10 @@ function CardDetail({
 
       <Glass className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <Label>Fatura de {monthName(month).toLowerCase()}</Label>
+          <Label>Fatura de {monthName(monthOf(card.due ?? todayInSaoPaulo())).toLowerCase()}</Label>
           <Badge tone="neutro">{STATUS_NAME[card.status]}</Badge>
         </div>
-        <Money cents={card.openCents} hidden={hidden} className="text-[28px] font-semibold" />
+        <Money cents={card.billCents} hidden={hidden} className="text-[28px] font-semibold" />
         <Label>
           Fecha {shortDate(card.closing)} · vence {shortDate(card.due)}
           {card.account.minimum_payment_cents === null ? "" : " · mínimo "}
@@ -158,6 +158,15 @@ function CardDetail({
             <Money cents={card.account.minimum_payment_cents} hidden={hidden} />
           )}
         </Label>
+        {card.status === "aberta" ? null : (
+          <div className="flex justify-between rounded-field bg-black/20 px-3 py-2 text-sm">
+            <span className="text-suave">
+              Próxima fatura (aberta)
+              {card.openDue === null ? "" : ` · vence ${shortDate(card.openDue)}`}
+            </span>
+            <Money cents={card.openCents} hidden={hidden} />
+          </div>
+        )}
         {card.usage === null ? null : (
           <div className="flex flex-col gap-1.5">
             <div className="h-2 rounded-full bg-white/10">
