@@ -168,3 +168,26 @@ export function futureInstallments(
     return { month, cents: totals.get(month) ?? 0 };
   });
 }
+
+export interface BillToPay {
+  readonly bill: Bill;
+  readonly status: BillStatus;
+}
+
+// A fatura "do mês": a última que já fechou, enquanto não venceu ou enquanto não foi paga.
+// Depois de fechar, as compras novas vão para a próxima fatura, que fica aberta e começa perto de zero.
+export function billToPay(
+  bills: ReadonlyArray<Bill>,
+  payments: ReadonlyArray<CardTransaction>,
+  today: string,
+): BillToPay | null {
+  const last = lastClosedBill(bills, today);
+  if (last === null) {
+    return null;
+  }
+  const status = billStatus(last, payments, today);
+  if (last.dueDate < today && status === "paga") {
+    return null;
+  }
+  return { bill: last, status };
+}

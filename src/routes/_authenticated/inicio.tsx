@@ -46,10 +46,10 @@ function Home(): ReactElement {
         ? "Visão de vocês dois"
         : `Olá, ${firstName(app.me.profile.display_name)}`;
   const noBanks = balances.items.length === 0;
-  const billsCents = cards.reduce((sum, card) => sum + Math.max(0, card.openCents), 0);
+  const billsCents = cards.reduce((sum, card) => sum + Math.max(0, card.currentCents), 0);
   const nextDue = cards
-    .filter((card) => card.due !== null)
-    .toSorted((a, b) => (a.due ?? "").localeCompare(b.due ?? ""))[0];
+    .filter((card) => card.currentDue !== null)
+    .toSorted((a, b) => (a.currentDue ?? "").localeCompare(b.currentDue ?? ""))[0];
   const label = monthName(month).slice(0, 3);
 
   return (
@@ -164,7 +164,7 @@ function Home(): ReactElement {
               </Label>
               <Money cents={billsCents} hidden={app.hidden} className="text-[19px] font-semibold" />
               {nextDue === undefined ? null : (
-                <Label>Próximo vencimento {shortDate(nextDue.due)}</Label>
+                <Label>Próximo vencimento {shortDate(nextDue.currentDue)}</Label>
               )}
             </div>
             <div aria-hidden="true" className="flex w-[132px] shrink-0 flex-col">

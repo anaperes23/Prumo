@@ -9,7 +9,14 @@ import type {
   TransactionRow,
 } from "@/integrations/supabase/types";
 import type { Bill, BillStatus, CardTransaction, LimitUsage } from "@/lib/core/cards";
-import { billStatus, limitUsage, nextDates, openBillCents } from "@/lib/core/cards";
+import {
+  billStatus,
+  billToPay,
+  inferClosingDate,
+  limitUsage,
+  nextDates,
+  openBillCents,
+} from "@/lib/core/cards";
 import { addDays, monthOf, todayInSaoPaulo } from "@/lib/core/dates";
 import type { MonthFlows } from "@/lib/core/flows";
 import { summarizeFlows, toFlowTransaction } from "@/lib/core/flows";
@@ -116,10 +123,16 @@ export interface CardView {
   readonly bankName: string;
   // Cor do banco que a Pluggy manda (sem #), quando manda.
   readonly color: string | null;
+  // Fatura aberta (a próxima a fechar).
   readonly openCents: number;
   readonly closing: string | null;
   readonly due: string | null;
+  // Fatura do mês: a que já fechou e ainda vai vencer (ou venceu sem pagamento); senão, a aberta.
+  readonly currentCents: number;
+  readonly currentDue: string | null;
+  readonly currentClosing: string | null;
   readonly status: BillStatus;
+  readonly hasClosedToPay: boolean;
   readonly usage: LimitUsage | null;
   readonly closedBills: ReadonlyArray<{ readonly bill: BillRow; readonly status: BillStatus }>;
   readonly recent: ReadonlyArray<TransactionRow>;
@@ -180,6 +193,7 @@ export function useCards(): ReadonlyArray<CardView> {
       .map((bill) => ({ bill, status: billStatus(toBill(bill), cardTx, today) }))
       .filter((entry) => entry.status !== "aberta");
     const item = items.find((entry) => entry.id === account.item_id);
+    const toPay = billToPay(cardBills, cardTx, today);
     return {
       account,
       bankName: item?.connector_name ?? "Banco",
@@ -187,7 +201,11 @@ export function useCards(): ReadonlyArray<CardView> {
       openCents,
       closing: dates.closing,
       due: dates.due,
-      status: "aberta",
+      currentCents: toPay === null ? openCents : toPay.bill.totalCents,
+      currentDue: toPay === null ? dates.due : toPay.bill.dueDate,
+      currentClosing: toPay === null ? dates.closing : inferClosingDate(toPay.bill),
+      status: toPay === null ? "aberta" : toPay.status,
+      hasClosedToPay: toPay !== null,
       usage: limitUsage(account.credit_limit_cents, null, account.available_limit_cents),
       closedBills: closed,
       recent: own.filter((tx) => !tx.is_card_payment).slice(0, 20),

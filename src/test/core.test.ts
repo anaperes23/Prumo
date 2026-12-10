@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   billStatus,
+  billToPay,
   futureInstallments,
   inferClosingDate,
   limitUsage,
@@ -232,5 +233,25 @@ describe("escopo da conta compartilhada", () => {
     expect(ownersFor(parseScope("together"), "a", grants, "gastos")).toEqual(["a", "b"]);
     expect(ownersFor(parseScope("user:b"), "a", grants, "saldos")).toEqual([]);
     expect(scopeKey(parseScope("qualquer"))).toBe("me");
+  });
+});
+
+describe("fatura do mês", () => {
+  const bills: ReadonlyArray<Bill> = [
+    { id: "dez", dueDate: "2026-12-14", closingDate: null, totalCents: 651_471 },
+    { id: "nov", dueDate: "2026-11-14", closingDate: null, totalCents: 715_849 },
+  ];
+
+  it("mostra a fatura fechada até o vencimento", () => {
+    expect(billToPay(bills, [], "2026-12-10")).toEqual({ bill: bills[0], status: "fechada" });
+  });
+
+  it("volta para a aberta depois de paga e vencida", () => {
+    const paid = [card({ localDate: "2026-12-12", amountCents: -651_471, isCardPayment: true })];
+    expect(billToPay(bills, paid, "2026-12-20")).toBeNull();
+  });
+
+  it("segue mostrando a vencida sem pagamento", () => {
+    expect(billToPay(bills, [], "2026-12-20")?.status).toBe("atrasada");
   });
 });

@@ -29,10 +29,10 @@ function Cards(): ReactElement {
   const cards = useCards();
   const [index, setIndex] = useState(0);
   const card = cards[Math.min(index, cards.length - 1)];
-  const total = cards.reduce((sum, entry) => sum + Math.max(0, entry.openCents), 0);
+  const total = cards.reduce((sum, entry) => sum + Math.max(0, entry.currentCents), 0);
   const next = cards
-    .filter((entry) => entry.due !== null)
-    .toSorted((x, y) => (x.due ?? "").localeCompare(y.due ?? ""))[0];
+    .filter((entry) => entry.currentDue !== null)
+    .toSorted((x, y) => (x.currentDue ?? "").localeCompare(y.currentDue ?? ""))[0];
 
   return (
     <div className="flex flex-col gap-4 px-4">
@@ -54,7 +54,7 @@ function Cards(): ReactElement {
               <div className="text-right text-xs text-suave">
                 Próximo vencimento
                 <div className="font-semibold text-foreground">
-                  {shortDate(next.due)} · {next.bankName}
+                  {shortDate(next.currentDue)} · {next.bankName}
                 </div>
               </div>
             )}
@@ -111,7 +111,8 @@ function CardDetail({
   hidden,
   position,
 }: Readonly<{ card: CardView; hidden: boolean; position: string }>): ReactElement {
-  const month = monthOf(todayInSaoPaulo());
+  const month = monthOf(card.currentDue ?? todayInSaoPaulo());
+  const today = todayInSaoPaulo();
   const future = futureInstallments(
     card.recent.map((tx) => ({
       localDate: tx.local_date,
@@ -150,14 +151,23 @@ function CardDetail({
           <Label>Fatura de {monthName(month).toLowerCase()}</Label>
           <Badge tone="neutro">{STATUS_NAME[card.status]}</Badge>
         </div>
-        <Money cents={card.openCents} hidden={hidden} className="text-[28px] font-semibold" />
+        <Money cents={card.currentCents} hidden={hidden} className="text-[28px] font-semibold" />
         <Label>
-          Fecha {shortDate(card.closing)} · vence {shortDate(card.due)}
+          {(card.currentClosing ?? "") <= today ? "Fechou" : "Fecha"}{" "}
+          {shortDate(card.currentClosing)} · vence {shortDate(card.currentDue)}
           {card.account.minimum_payment_cents === null ? "" : " · mínimo "}
           {card.account.minimum_payment_cents === null ? null : (
             <Money cents={card.account.minimum_payment_cents} hidden={hidden} />
           )}
         </Label>
+        {card.hasClosedToPay ? (
+          <div className="flex items-center justify-between rounded-field bg-white/5 px-3 py-2 text-sm">
+            <span className="text-suave">
+              Próxima fatura (aberta) · vence {shortDate(card.due)}
+            </span>
+            <Money cents={Math.max(0, card.openCents)} hidden={hidden} />
+          </div>
+        ) : null}
         {card.usage === null ? null : (
           <div className="flex flex-col gap-1.5">
             <div className="h-2 rounded-full bg-white/10">
