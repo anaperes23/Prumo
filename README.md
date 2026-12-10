@@ -38,7 +38,9 @@ bun run dev   # http://localhost:3000
 3. Escolha o conector Sandbox (Pluggy Bank) e use as credenciais de teste da Pluggy.
 4. A tela Sincronizando acompanha a carga; contas, cartões, faturas, transações e investimentos entram nas tabelas do Prumo.
 
-Webhook (precisa de URL pública HTTPS, definida em `PRUMO_PUBLIC_URL`):
+No computador (sem URL pública) não há webhook: a tela Sincronizando pede ao servidor para ler a Pluggy a cada 4 segundos até o banco ficar pronto, e "Atualizar agora" em Contas leva para essa tela. Deixe `PRUMO_PUBLIC_URL` vazio.
+
+Webhook (só com URL pública HTTPS, definida em `PRUMO_PUBLIC_URL`):
 
 ```text
 https://SEU-DOMINIO/api/public/pluggy/webhook
@@ -46,7 +48,7 @@ https://SEU-DOMINIO/api/public/pluggy/webhook
 
 ## Tarefas agendadas
 
-Chamadas com `Authorization: Bearer $LOVABLE_CRON_SECRET`:
+Chamadas com `Authorization: Bearer $LOVABLE_CRON_SECRET` (no computador, rode à mão quando quiser, por exemplo `curl -X POST -H "Authorization: Bearer $LOVABLE_CRON_SECRET" "http://localhost:3000/api/public/jobs/sync?tarefa=diario"`):
 
 | Quando | Chamada |
 |--------|---------|

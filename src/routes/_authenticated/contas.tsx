@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactElement } from "react";
 
@@ -87,6 +87,7 @@ interface ItemCardProps {
 
 function ItemCard({ item, accounts, mine, hidden, onRenew }: ItemCardProps): ReactElement {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const health = itemHealth({
@@ -102,6 +103,7 @@ function ItemCard({ item, accounts, mine, hidden, onRenew }: ItemCardProps): Rea
     await refreshItem({ data: { itemId: item.id } });
     await queryClient.invalidateQueries();
     setBusy(false);
+    await navigate({ to: "/sincronizando/$itemId", params: { itemId: item.id } });
   }
 
   async function disconnect(): Promise<void> {

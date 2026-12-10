@@ -8,6 +8,7 @@ import { BankDot, Button, Glass, Problem, Screen } from "@/components/prumo/ui";
 import { supabase } from "@/integrations/supabase/client";
 import type { Product, ProductProgress } from "@/lib/core/items";
 import { productProgress } from "@/lib/core/items";
+import { registerItem } from "@/lib/data/banks.functions";
 import { finishOnboarding } from "@/lib/data/profile.functions";
 
 export const Route = createFileRoute("/sincronizando/$itemId")({
@@ -46,6 +47,13 @@ function Syncing(): ReactElement {
   const item = useQuery({
     queryKey: ["sync-item", itemId],
     queryFn: async () => {
+      // Sem webhook (ambiente local), a própria tela pede ao servidor para ler a Pluggy de novo.
+      const synced = await registerItem({ data: { itemId } });
+      if (synced.status === "synced") {
+        await queryClient.invalidateQueries({
+          predicate: (query) => query.queryKey[0] !== "sync-item",
+        });
+      }
       const { data } = await supabase
         .from("pluggy_items")
         .select("*")
