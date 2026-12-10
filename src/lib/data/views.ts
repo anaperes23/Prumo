@@ -1,0 +1,265 @@
+// Montagem dos números de cada tela a partir das linhas do banco e das regras puras de src/lib/core.
+import { useSuspenseQuery } from "@tanstack/react-query";
+
+import type { AccountRow, BillRow, ItemRow, TransactionRow } from "@/integrations/supabase/types";
+import type { Bill, BillStatus, CardTransaction, LimitUsage } from "@/lib/core/cards";
+import { billStatus, limitUsage, nextDates, openBillCents } from "@/lib/core/cards";
+import { addDays, monthOf, todayInSaoPaulo } from "@/lib/core/dates";
+import type { DailyPoint, PeriodChange, Period } from "@/lib/core/investments";
+import { changeForPeriod } from "@/lib/core/investments";
+import { countsInTotals } from "@/lib/core/items";
+import type { MonthSummary } from "@/lib/core/spending";
+import { summarizeMonth } from "@/lib/core/spending";
+import { useOwners } from "@/lib/data/app-context";
+import {
+  accountsOptions,
+  billsOptions,
+  investmentsOptions,
+  itemsOptions,
+  portfolioOptions,
+  spendOptions,
+  transactionsOptions,
+} from "@/lib/data/queries";
+
+export const CATEGORY_COLORS = [
+  "bg-cat-1",
+  "bg-cat-2",
+  "bg-cat-3",
+  "bg-cat-4",
+  "bg-cat-5",
+  "bg-cat-6",
+  "bg-cat-7",
+  "bg-cat-8",
+] as const;
+
+export function categoryColor(index: number): string {
+  return CATEGORY_COLORS[index % CATEGORY_COLORS.length] ?? "bg-cat-8";
+}
+
+export function blockedItemIds(items: ReadonlyArray<ItemRow>): ReadonlySet<string> {
+  return new Set(
+    items.flatMap((item) =>
+      countsInTotals({
+        status: item.status,
+        identityMatch: item.identity_match,
+        consentExpiresAt: item.consent_expires_at,
+      })
+        ? []
+        : [item.id],
+    ),
+  );
+}
+
+export interface BalancesView {
+  readonly items: ReadonlyArray<ItemRow>;
+  readonly accounts: ReadonlyArray<AccountRow>;
+  readonly totalCents: number;
+  readonly counted: number;
+  readonly banks: number;
+  readonly lastUpdate: string | null;
+}
+
+export function useBalances(): BalancesView {
+  const owners = useOwners("saldos");
+  const { data: items } = useSuspenseQuery(itemsOptions(owners));
+  const { data: accounts } = useSuspenseQuery(accountsOptions(owners));
+  const blocked = blockedItemIds(items);
+  const bank = accounts.filter(
+    (account) => account.type === "BANK" && !blocked.has(account.item_id),
+  );
+  const updates = items
+    .flatMap((item) => (item.last_updated_at === null ? [] : [item.last_updated_at]))
+    .toSorted();
+  return {
+    items,
+    accounts,
+    totalCents: bank.reduce((sum, account) => sum + (account.balance_cents ?? 0), 0),
+    counted: bank.length,
+    banks: new Set(bank.map((account) => account.item_id)).size,
+    lastUpdate: updates.at(-1) ?? null,
+  };
+}
+
+export function useMonthSpending(month: string): MonthSummary {
+  const owners = useOwners("gastos");
+  const from = `${addMonthsKey(month, -1)}-01`;
+  const { data } = useSuspenseQuery(spendOptions(owners, from));
+  const rows = data.map((row) => ({
+    date: row.date,
+    categoryId: row.category_id,
+    amountCents: row.amount_cents,
+  }));
+  return summarizeMonth(rows, month, todayInSaoPaulo());
+}
+
+function addMonthsKey(month: string, delta: number): string {
+  const [year, m] = month.split("-").map(Number);
+  const index = (year ?? 1970) * 12 + ((m ?? 1) - 1) + delta;
+  return `${String(Math.floor(index / 12))}-${String((index % 12) + 1).padStart(2, "0")}`;
+}
+
+export interface CardView {
+  readonly account: AccountRow;
+  readonly bankName: string;
+  readonly openCents: number;
+  readonly closing: string | null;
+  readonly due: string | null;
+  readonly status: BillStatus;
+  readonly usage: LimitUsage | null;
+  readonly closedBills: ReadonlyArray<{ readonly bill: BillRow; readonly status: BillStatus }>;
+  readonly recent: ReadonlyArray<TransactionRow>;
+}
+
+function toCardTx(tx: TransactionRow): CardTransaction {
+  return {
+    localDate: tx.local_date,
+    amountCents: tx.amount_cents,
+    status: tx.status,
+    billId: tx.bill_id,
+    isCardPayment: tx.is_card_payment,
+    installmentNumber: tx.installment_number,
+    totalInstallments: tx.total_installments,
+  };
+}
+
+function toBill(bill: BillRow): Bill {
+  return {
+    id: bill.id,
+    dueDate: bill.due_date,
+    closingDate: bill.closing_date,
+    totalCents: bill.total_cents,
+  };
+}
+
+export function useCards(): ReadonlyArray<CardView> {
+  const owners = useOwners("cartoes");
+  const today = todayInSaoPaulo();
+  const { data: items } = useSuspenseQuery(itemsOptions(owners));
+  const { data: accounts } = useSuspenseQuery(accountsOptions(owners));
+  const { data: bills } = useSuspenseQuery(billsOptions(owners));
+  const blocked = blockedItemIds(items);
+  const cards = accounts.filter(
+    (account) => account.type === "CREDIT" && !blocked.has(account.item_id),
+  );
+  const transactionOwners = useOwners("gastos");
+  const { data: transactions } = useSuspenseQuery(
+    transactionsOptions({
+      owners: transactionOwners.length > 0 ? owners : [],
+      fromDate: addDays(today, -120),
+      toDate: null,
+      accountIds: cards.map((card) => card.id),
+      categoryId: null,
+    }),
+  );
+  return cards.map((account) => {
+    const own = transactions.filter((tx) => tx.account_id === account.id);
+    const cardTx = own.map((tx) => toCardTx(tx));
+    const cardBills = bills
+      .filter((bill) => bill.account_id === account.id)
+      .map((bill) => toBill(bill));
+    const dates = nextDates(cardBills, today, account.due_date);
+    const fromTx = openBillCents(cardTx, cardBills, today);
+    const openCents = own.length > 0 ? fromTx : (account.balance_cents ?? 0);
+    const closed = bills
+      .filter((bill) => bill.account_id === account.id)
+      .map((bill) => ({ bill, status: billStatus(toBill(bill), cardTx, today) }))
+      .filter((entry) => entry.status !== "aberta");
+    const item = items.find((entry) => entry.id === account.item_id);
+    return {
+      account,
+      bankName: item?.connector_name ?? "Banco",
+      openCents,
+      closing: dates.closing,
+      due: dates.due,
+      status: "aberta",
+      usage: limitUsage(account.credit_limit_cents, null, account.available_limit_cents),
+      closedBills: closed,
+      recent: own.filter((tx) => !tx.is_card_payment).slice(0, 20),
+    };
+  });
+}
+
+export interface PortfolioView {
+  readonly totalCents: number;
+  readonly points: ReadonlyArray<DailyPoint>;
+  readonly change: (period: Period) => PeriodChange;
+}
+
+export function usePortfolio(): PortfolioView & {
+  readonly investments: ReturnType<typeof useInvestmentRows>;
+} {
+  const owners = useOwners("investimentos");
+  const today = todayInSaoPaulo();
+  const investments = useInvestmentRows(owners);
+  const { data: snapshots } = useSuspenseQuery(portfolioOptions(owners, addDays(today, -370)));
+  const byDate = new Map<string, DailyPoint>();
+  for (const snap of snapshots) {
+    const seen = byDate.get(snap.date);
+    byDate.set(snap.date, {
+      date: snap.date,
+      grossCents: (seen?.grossCents ?? 0) + snap.gross_cents,
+      flowsCents: (seen?.flowsCents ?? 0) + snap.flows_cents,
+    });
+  }
+  const points = Array.from(byDate.values()).toSorted((a, b) => a.date.localeCompare(b.date));
+  const totalCents = investments.reduce((sum, inv) => sum + inv.gross_cents, 0);
+  return {
+    totalCents,
+    points,
+    change: (period) => changeForPeriod(points, totalCents, today, period),
+    investments,
+  };
+}
+
+function useInvestmentRows(owners: ReadonlyArray<string>) {
+  const { data: items } = useSuspenseQuery(itemsOptions(owners));
+  const { data } = useSuspenseQuery(investmentsOptions(owners));
+  const blocked = blockedItemIds(items);
+  return data.filter((inv) => !blocked.has(inv.item_id));
+}
+
+export function currentMonth(): string {
+  return monthOf(todayInSaoPaulo());
+}
+
+const SHORT = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "2-digit",
+  timeZone: "UTC",
+});
+const MONTH_NAME = new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" });
+const MONTH_YEAR = new Intl.DateTimeFormat("pt-BR", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const TIME = new Intl.DateTimeFormat("pt-BR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "America/Sao_Paulo",
+});
+
+export function shortDate(iso: string | null): string {
+  return iso === null ? "—" : SHORT.format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
+}
+
+export function monthName(month: string): string {
+  const name = MONTH_NAME.format(new Date(`${month}-15T12:00:00Z`));
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+export function monthYear(month: string): string {
+  const name = MONTH_YEAR.format(new Date(`${month}-15T12:00:00Z`));
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+export function updatedLabel(instant: string | null): string {
+  if (instant === null) {
+    return "Ainda sem atualização";
+  }
+  const day =
+    todayInSaoPaulo(new Date(instant)) === todayInSaoPaulo()
+      ? "hoje"
+      : `em ${shortDate(todayInSaoPaulo(new Date(instant)))}`;
+  return `Atualizado ${day} às ${TIME.format(new Date(instant))}`;
+}

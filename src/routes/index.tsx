@@ -1,95 +1,56 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 
-import { LogoHorizontal } from "@/components/app/logo";
-import { PhoneFrame } from "@/components/app/phone-frame";
+import { LogoMark } from "@/components/app/logo";
+import { Screen } from "@/components/prumo/ui";
 
 const DESCRIPTION =
-  "Envie o extrato do mês. O Prumo diz quanto cabe por dia até o salário e onde dá para cortar.";
+  "Saldos, cartões, gastos e investimentos de todos os seus bancos em um só lugar, com a Julia ou o Nick no seu WhatsApp.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Prumo — quanto você pode gastar hoje?" },
+      { title: "Prumo — seu dinheiro no prumo" },
       { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: "Prumo — quanto você pode gastar hoje?" },
+      { property: "og:title", content: "Prumo — seu dinheiro no prumo" },
       { property: "og:description", content: DESCRIPTION },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: Landing,
+  component: Welcome,
 });
 
-const PROMISES: ReadonlyArray<string> = [
-  "Nunca pedimos a senha do seu banco.",
-  "Seus dados servem só para os seus números.",
-  "Você apaga tudo quando quiser.",
-];
-
-function Landing() {
+function Welcome(): ReactElement {
   return (
-    <PhoneFrame className="flex flex-col">
-      <header className="flex h-14 items-center justify-between px-6">
-        <LogoHorizontal negative={false} className="h-8" />
-        <Link
-          to="/auth"
-          search={{ modo: "entrar" }}
-          className="flex h-11 items-center font-semibold underline underline-offset-4"
-        >
-          Entrar
-        </Link>
-      </header>
-
-      <main className="flex flex-1 flex-col px-6 pt-8 pb-6">
-        <p className="text-[15px] font-semibold text-primary">Decida com prumo.</p>
-        <h1 className="mt-2 text-[44px] leading-[1.02] font-semibold">
-          Quanto você pode gastar hoje?
+    <Screen nav={false} className="flex flex-col px-6">
+      <div className="flex items-center gap-2 pt-8">
+        <LogoMark className="size-9" />
+        <span className="font-display text-xl font-semibold">prumo</span>
+      </div>
+      <div className="mt-auto flex flex-col gap-4 pb-6">
+        <h1 className="font-display text-[2.5rem] leading-[1.05] font-semibold">
+          Seu dinheiro no prumo.
         </h1>
-        <p className="mt-4 text-lg leading-snug">
-          Envie o extrato do mês. Em 2 minutos o Prumo diz quanto cabe por dia até o salário e onde
-          dá para cortar.
-        </p>
-
-        <div className="mt-6 rounded-card bg-primary p-5 text-primary-foreground">
-          <p className="text-xs font-semibold tracking-[0.8px] uppercase">Exemplo de resposta</p>
-          <p className="mt-1 font-display text-[26px] leading-tight font-semibold">
-            R$ 90 por dia até 5 de janeiro.
-          </p>
-          <p className="mt-2 text-[15px]">E R$ 525 por mês que dá para cortar.</p>
+        <p className="text-base text-claro">{DESCRIPTION}</p>
+        <div className="mt-6 flex flex-col gap-3">
+          <Link
+            to="/cadastro"
+            className="flex min-h-12 items-center justify-center rounded-full bg-lima font-semibold text-tinta"
+          >
+            Criar conta
+          </Link>
+          <Link
+            to="/auth"
+            className="glass flex min-h-12 items-center justify-center rounded-full font-semibold"
+          >
+            Já tenho conta
+          </Link>
         </div>
-
-        <Link
-          to="/auth"
-          search={{ modo: "criar" }}
-          className="mt-5 grid h-14 place-items-center rounded-full bg-primary text-base font-semibold text-primary-foreground transition-transform active:scale-[0.98]"
-        >
-          Descobrir com meu extrato
-        </Link>
-        <Link
-          to="/auth"
-          search={{ modo: "entrar" }}
-          className="mx-auto mt-2 flex h-11 items-center font-semibold text-primary underline underline-offset-4"
-        >
-          Já tenho conta
-        </Link>
-
-        <ul className="mt-6">
-          {PROMISES.map((promise) => (
-            <li key={promise} className="border-t border-border py-3 text-[15px]">
-              {promise}
-            </li>
-          ))}
-        </ul>
-
-        <nav className="mt-auto flex gap-6 pt-6 text-sm text-muted-foreground">
-          <Link to="/privacidade" className="underline underline-offset-4">
-            Privacidade
-          </Link>
-          <Link to="/termos" className="underline underline-offset-4">
-            Termos
-          </Link>
-        </nav>
-      </main>
-    </PhoneFrame>
+        <p className="text-center text-xs text-suave">
+          Conexão via Open Finance, regulado pelo Banco Central.
+        </p>
+      </div>
+    </Screen>
   );
 }

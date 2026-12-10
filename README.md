@@ -1,24 +1,20 @@
 # Prumo
 
-App de organização financeira pessoal (**Decida com prumo.**)
+Seu dinheiro no prumo: saldos, cartões, gastos e investimentos de todos os bancos em um só lugar, pelo Open Finance (Pluggy), com a Julia ou o Nick.
 
-Este repositório está preparado para rodar **fora do Lovable**: Vite + TanStack Start + Nitro, Supabase, Pluggy (Open Finance) e OpenAI.
+Vite + TanStack Start + Nitro, Supabase e Pluggy.
 
 ## Requisitos
 
 - Node 22+ ou [Bun](https://bun.sh)
-- Conta Supabase (pode usar o backend já existente)
-- Conta [Pluggy](https://pluggy.ai) para Open Finance
-- (Opcional) chave OpenAI para leitura de extratos e assistente
+- Projeto Supabase com o banco `supabase/migrations/20261210000000_prumo_v2.sql` aplicado
+- Conta [Pluggy](https://pluggy.ai) (por enquanto só o ambiente de teste)
 
 ## Configuração
 
 ```bash
 cp .env.example .env
-# Edite .env e preencha:
-#   SUPABASE_SERVICE_ROLE_KEY
-#   PLUGGY_CLIENT_ID / PLUGGY_CLIENT_SECRET
-#   OPENAI_API_KEY (opcional)
+# Preencha as chaves do Supabase, da Pluggy e PRUMO_CPF_KEY (veja .env.example)
 ```
 
 ## Desenvolvimento
@@ -28,40 +24,39 @@ bun install   # ou: npm install
 bun run dev   # http://localhost:3000
 ```
 
-Login inicial: **celular + senha** (não depende do Google).
-
-Em desenvolvimento, o widget Pluggy mostra o **Sandbox (Pluggy Bank)** para testar a conexão sem banco real.
-
-## Scripts
-
 | Comando | Descrição |
 |---------|-----------|
 | `bun run dev` | Servidor de desenvolvimento |
 | `bun run build` | Build de produção |
-| `bun run start` | Sobe o build (`node .output/server/index.mjs`) |
-| `bun run test` | Testes |
+| `bun run lint` | ESLint + Oxlint (regras estritas) |
+| `bun run test` | Testes das regras de cálculo |
 
 ## Open Finance (Pluggy)
 
-1. Preencha `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET` no `.env`
-2. `bun run dev` → entre na conta → **Adicionar banco**
-3. Escolha o conector Sandbox e use as credenciais de teste da Pluggy
-4. Contas e lançamentos entram em `statement_uploads` / `statement_entries`
+1. Preencha `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET`.
+2. Cadastre-se no app. No último passo (ou em Contas), toque em **Conectar banco**.
+3. Escolha o conector Sandbox (Pluggy Bank) e use as credenciais de teste da Pluggy.
+4. A tela Sincronizando acompanha a carga; contas, cartões, faturas, transações e investimentos entram nas tabelas do Prumo.
 
-Webhook (quando houver URL pública HTTPS):
+Webhook (precisa de URL pública HTTPS, definida em `PRUMO_PUBLIC_URL`):
 
 ```text
 https://SEU-DOMINIO/api/public/pluggy/webhook
 ```
 
-## Estrutura relevante
+## Tarefas agendadas
 
-- `src/lib/pluggy.server.ts` — API Pluggy (server only)
-- `src/components/app/bank-link.tsx` — widget de conexão
-- `src/routes/api/public/pluggy/webhook.ts` — avisos da Pluggy
-- `src/lib/ai/openai-gateway.ts` — IA (substitui o gateway Lovable)
-- `src/lib/assistant.server.ts` — leitura de extrato e interpretação de pedidos
+Chamadas com `Authorization: Bearer $LOVABLE_CRON_SECRET`:
 
-## Deploy
+| Quando | Chamada |
+|--------|---------|
+| A cada 8 horas (até 3 vezes por dia) | `POST /api/public/jobs/sync?tarefa=investimentos` |
+| Uma vez por dia, 23h | `POST /api/public/jobs/sync?tarefa=diario` (fotografia da carteira e CDI) |
 
-Defina as mesmas variáveis de ambiente no host e publique o build Nitro/Vite (Vercel, Cloudflare, Node, Railway, etc.).
+## Estrutura
+
+- `src/lib/core/` — regras de cálculo puras (datas, dinheiro, gastos, cartões, investimentos, bancos, escopo), testadas em `src/test/`
+- `src/lib/server/` — Pluggy, sincronização e CPF cifrado (só servidor)
+- `src/lib/data/` — leituras com RLS, server functions e montagem dos números de cada tela
+- `src/components/prumo/` — peças do design (vidro, navegação, conexão de banco)
+- `src/routes/` — boas-vindas, entrar, cadastro, sincronizando e as telas logadas em `_authenticated/`

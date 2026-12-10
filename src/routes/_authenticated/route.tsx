@@ -1,23 +1,21 @@
 import { createFileRoute, Outlet, redirect, useLocation } from "@tanstack/react-router";
+import { Suspense } from "react";
+import type { ReactElement } from "react";
 
-import { BottomNav } from "@/components/app/bottom-nav";
 import { LoadingScreen } from "@/components/app/loading-screen";
-import { PhoneFrame } from "@/components/app/phone-frame";
+import { BottomNav, Screen } from "@/components/prumo/ui";
 import { supabase } from "@/integrations/supabase/client";
-import { profileOptions } from "@/lib/account";
-import { accountContact } from "@/lib/phone";
-import {
-  categoriesOptions,
-  cutChoicesOptions,
-  featureFlagsOptions,
-  goalsOptions,
-  notesOptions,
-  statementEntriesOptions,
-  statementUploadsOptions,
-} from "@/lib/features";
+import { AppProvider } from "@/lib/data/app-context";
+import { meOptions, sharingOptions } from "@/lib/data/queries";
 
-const WELCOME = "/boas-vindas";
-const TABS: ReadonlySet<string> = new Set(["/inicio", "/poupar", "/raio-x", "/futuro", "/perfil"]);
+const TABS: ReadonlySet<string> = new Set([
+  "/inicio",
+  "/gastos",
+  "/contas",
+  "/perfil",
+  "/cartoes",
+  "/investimentos",
+]);
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -26,46 +24,34 @@ export const Route = createFileRoute("/_authenticated")({
     if (data.user === null) {
       throw redirect({ to: "/auth" });
     }
-    return { userId: data.user.id, email: accountContact(data.user.email, data.user.phone) };
+    return { userId: data.user.id };
   },
-  loader: async ({ context, location }) => {
-    const [profile] = await Promise.all([
-      context.queryClient.ensureQueryData(profileOptions(context.userId)),
-      context.queryClient.ensureQueryData(statementUploadsOptions(context.userId)),
-      context.queryClient.ensureQueryData(categoriesOptions(context.userId)),
-      context.queryClient.ensureQueryData(statementEntriesOptions(context.userId)),
-      context.queryClient.ensureQueryData(notesOptions(context.userId)),
-      context.queryClient.ensureQueryData(goalsOptions(context.userId)),
-      context.queryClient.ensureQueryData(cutChoicesOptions(context.userId)),
-      context.queryClient.ensureQueryData(featureFlagsOptions()),
+  loader: async ({ context }) => {
+    const [me] = await Promise.all([
+      context.queryClient.query(meOptions(context.userId)),
+      context.queryClient.query(sharingOptions(context.userId)),
     ]);
-    if (profile.onboarding_done_at === null && location.pathname !== WELCOME) {
-      throw redirect({ to: WELCOME });
+    // Cadastro incompleto (inclusive contas antigas) volta para o passo que falta.
+    if (me.profile.onboarding_completed_at === null) {
+      throw redirect({ to: "/cadastro" });
     }
   },
-  pendingComponent: Loading,
+  pendingComponent: LoadingScreen,
   component: AppShell,
 });
 
-function Loading() {
-  return <LoadingScreen />;
-}
-
-function AppShell() {
+function AppShell(): ReactElement {
+  const { userId } = Route.useRouteContext();
   const path = useLocation({ select: (location) => location.pathname });
   const tab = TABS.has(path);
   return (
-    <>
-      <PhoneFrame
-        className={
-          tab
-            ? "pb-[calc(9.5rem+env(safe-area-inset-bottom))]"
-            : "pb-[calc(5.5rem+env(safe-area-inset-bottom))]"
-        }
-      >
-        <Outlet />
-      </PhoneFrame>
+    <AppProvider userId={userId}>
+      <Screen nav={tab}>
+        <Suspense fallback={<LoadingScreen />}>
+          <Outlet />
+        </Suspense>
+      </Screen>
       {tab ? <BottomNav /> : null}
-    </>
+    </AppProvider>
   );
 }

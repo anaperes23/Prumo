@@ -1,1 +1,0 @@
-ALTER TABLE public.money_goals ADD COLUMN leftover_month text;
