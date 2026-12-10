@@ -13,7 +13,6 @@ import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { createAuthSync, EMAIL_CONFIRMATION_PATH, shouldOpenAppAfterAuth } from "@/lib/auth-sync";
-import { recordVisit } from "@/lib/visits";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -90,20 +89,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Seu secretário financeiro: acompanhe cada gasto, cartões, faturas e investimentos em um só aplicativo.",
+          "Saldos, cartões, gastos e investimentos de todos os seus bancos em um só lugar, com a Julia ou o Nick.",
       },
       { name: "author", content: "Prumo" },
-      { name: "theme-color", content: "#5b2eff" },
+      { name: "theme-color", content: "#14123a" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "format-detection", content: "telephone=no" },
       { name: "apple-mobile-web-app-title", content: "Prumo" },
       { property: "og:title", content: "Prumo" },
       {
         property: "og:description",
         content:
-          "Seu secretário financeiro: acompanhe cada gasto, cartões, faturas e investimentos em um só aplicativo.",
+          "Saldos, cartões, gastos e investimentos de todos os seus bancos em um só lugar, com a Julia ou o Nick.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -120,7 +119,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap",
       },
     ],
   }),
@@ -193,16 +192,6 @@ function RootComponent() {
       document.removeEventListener("visibilitychange", checkWhenVisible);
     };
   }, [router, queryClient]);
-
-  // Each screen opening is counted for the management panel, signed in or not.
-  useEffect(() => {
-    void recordVisit(router.state.location.pathname);
-    return router.subscribe("onResolved", (event) => {
-      if (event.pathChanged) {
-        void recordVisit(event.toLocation.pathname);
-      }
-    });
-  }, [router]);
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -24,15 +24,15 @@ const SECTIONS: ReadonlyArray<readonly [string, string]> = [
   ],
   [
     "O que o Prumo não faz",
-    "Não recomenda investimentos, não promete rendimento e não decide por você. As sugestões de corte e as ofertas mostradas são informações para a sua decisão.",
+    "Não recomenda investimentos, não promete rendimento, não movimenta dinheiro e não decide por você. O que a Julia e o Nick dizem é informação para a sua decisão.",
   ],
   [
     "De onde vêm os números",
-    "Os saldos, gastos e faturas das telas vêm só dos extratos e faturas que você envia e do que você pede para anotar. Sem um arquivo enviado, as telas ficam vazias.",
+    "Saldos, cartões, faturas, gastos e investimentos vêm dos bancos que você conecta pelo Open Finance, com o seu consentimento. Você revoga o consentimento quando quiser, em Contas.",
   ],
   [
     "Sua conta",
-    "Você é responsável pelo acesso à sua conta e pelas informações que envia. Você pode excluir a conta quando quiser, no Perfil.",
+    "Você é responsável pelo acesso à sua conta. Se você compartilhar seus dados com outra pessoa pelo ID Prumo, ela vê só o que você aprovou, até você encerrar. Você pode excluir a conta quando quiser, no Perfil.",
   ],
   ["Mudanças", "Se estes termos mudarem, a nova versão aparece nesta página, com a data."],
 ];
@@ -42,7 +42,7 @@ function Page() {
     <PhoneFrame>
       <header className="flex h-14 items-center px-6">
         <Link to="/" aria-label="Prumo, página inicial">
-          <LogoHorizontal negative={false} className="h-8" />
+          <LogoHorizontal negative className="h-8" />
         </Link>
       </header>
       <main className="px-6 pb-10">

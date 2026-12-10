@@ -12,35 +12,22 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CadastroRouteImport } from './routes/cadastro'
 import { Route as ConfirmarEmailRouteImport } from './routes/confirmar-email'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermosRouteImport } from './routes/termos'
-import { Route as AuthenticatedAssinaturasRouteImport } from './routes/_authenticated/assinaturas'
-import { Route as AuthenticatedAssistenteRouteImport } from './routes/_authenticated/assistente'
-import { Route as AuthenticatedBoasVindasRouteImport } from './routes/_authenticated/boas-vindas'
 import { Route as AuthenticatedCartoesRouteImport } from './routes/_authenticated/cartoes'
-import { Route as AuthenticatedContaRouteImport } from './routes/_authenticated/conta'
-import { Route as AuthenticatedDiasRouteImport } from './routes/_authenticated/dias'
-import { Route as AuthenticatedFuturoRouteImport } from './routes/_authenticated/futuro'
+import { Route as AuthenticatedCompartilharRouteImport } from './routes/_authenticated/compartilhar'
+import { Route as AuthenticatedContasRouteImport } from './routes/_authenticated/contas'
 import { Route as AuthenticatedGastosRouteImport } from './routes/_authenticated/gastos'
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
 import { Route as AuthenticatedInvestimentosRouteImport } from './routes/_authenticated/investimentos'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
-import { Route as AuthenticatedPouparRouteImport } from './routes/_authenticated/poupar'
-import { Route as AuthenticatedRaioXRouteImport } from './routes/_authenticated/raio-x'
-import { Route as AuthenticatedTrocaRouteImport } from './routes/_authenticated/troca'
-import { Route as AuthenticatedWhatsappRouteImport } from './routes/_authenticated/whatsapp'
-import { Route as AuthenticatedCategoriaGrupoRouteImport } from './routes/_authenticated/categoria.$grupo'
-import { Route as AuthenticatedCorteCodigoRouteImport } from './routes/_authenticated/corte.$codigo'
-import { Route as ApiPublicAdminOverviewRouteImport } from './routes/api/public/admin/overview'
+import { Route as SincronizandoItemIdRouteImport } from './routes/sincronizando.$itemId'
+import { Route as AuthenticatedGastosCategoriaRouteImport } from './routes/_authenticated/gastos.$categoria'
+import { Route as ApiPublicJobsSyncRouteImport } from './routes/api/public/jobs/sync'
 import { Route as ApiPublicPluggyWebhookRouteImport } from './routes/api/public/pluggy/webhook'
-import { Route as ApiPublicAdminEventsIndexRouteImport } from './routes/api/public/admin/events/index'
-import { Route as ApiPublicAdminEventsTestRouteImport } from './routes/api/public/admin/events/test'
-import { Route as ApiPublicAdminFeaturesIndexRouteImport } from './routes/api/public/admin/features/index'
-import { Route as ApiPublicAdminFeaturesCodeRouteImport } from './routes/api/public/admin/features/$code'
-import { Route as ApiPublicAdminUsersIndexRouteImport } from './routes/api/public/admin/users/index'
-import { Route as ApiPublicAdminUsersIdRouteImport } from './routes/api/public/admin/users/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -54,6 +41,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CadastroRoute = CadastroRouteImport.update({
+  id: '/cadastro',
+  path: '/cadastro',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfirmarEmailRoute = ConfirmarEmailRouteImport.update({
@@ -76,40 +68,20 @@ const TermosRoute = TermosRouteImport.update({
   path: '/termos',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedAssinaturasRoute =
-  AuthenticatedAssinaturasRouteImport.update({
-    id: '/assinaturas',
-    path: '/assinaturas',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedAssistenteRoute = AuthenticatedAssistenteRouteImport.update({
-  id: '/assistente',
-  path: '/assistente',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedBoasVindasRoute = AuthenticatedBoasVindasRouteImport.update({
-  id: '/boas-vindas',
-  path: '/boas-vindas',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedCartoesRoute = AuthenticatedCartoesRouteImport.update({
   id: '/cartoes',
   path: '/cartoes',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedContaRoute = AuthenticatedContaRouteImport.update({
-  id: '/conta',
-  path: '/conta',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedDiasRoute = AuthenticatedDiasRouteImport.update({
-  id: '/dias',
-  path: '/dias',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedFuturoRoute = AuthenticatedFuturoRouteImport.update({
-  id: '/futuro',
-  path: '/futuro',
+const AuthenticatedCompartilharRoute =
+  AuthenticatedCompartilharRouteImport.update({
+    id: '/compartilhar',
+    path: '/compartilhar',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedContasRoute = AuthenticatedContasRouteImport.update({
+  id: '/contas',
+  path: '/contas',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedGastosRoute = AuthenticatedGastosRouteImport.update({
@@ -133,41 +105,20 @@ const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
   path: '/perfil',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedPouparRoute = AuthenticatedPouparRouteImport.update({
-  id: '/poupar',
-  path: '/poupar',
-  getParentRoute: () => AuthenticatedRouteRoute,
+const SincronizandoItemIdRoute = SincronizandoItemIdRouteImport.update({
+  id: '/sincronizando/$itemId',
+  path: '/sincronizando/$itemId',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRaioXRoute = AuthenticatedRaioXRouteImport.update({
-  id: '/raio-x',
-  path: '/raio-x',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedTrocaRoute = AuthenticatedTrocaRouteImport.update({
-  id: '/troca',
-  path: '/troca',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedWhatsappRoute = AuthenticatedWhatsappRouteImport.update({
-  id: '/whatsapp',
-  path: '/whatsapp',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedCategoriaGrupoRoute =
-  AuthenticatedCategoriaGrupoRouteImport.update({
-    id: '/categoria/$grupo',
-    path: '/categoria/$grupo',
-    getParentRoute: () => AuthenticatedRouteRoute,
+const AuthenticatedGastosCategoriaRoute =
+  AuthenticatedGastosCategoriaRouteImport.update({
+    id: '/$categoria',
+    path: '/$categoria',
+    getParentRoute: () => AuthenticatedGastosRoute,
   } as any)
-const AuthenticatedCorteCodigoRoute =
-  AuthenticatedCorteCodigoRouteImport.update({
-    id: '/corte/$codigo',
-    path: '/corte/$codigo',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const ApiPublicAdminOverviewRoute = ApiPublicAdminOverviewRouteImport.update({
-  id: '/api/public/admin/overview',
-  path: '/api/public/admin/overview',
+const ApiPublicJobsSyncRoute = ApiPublicJobsSyncRouteImport.update({
+  id: '/api/public/jobs/sync',
+  path: '/api/public/jobs/sync',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicPluggyWebhookRoute = ApiPublicPluggyWebhookRouteImport.update({
@@ -175,262 +126,145 @@ const ApiPublicPluggyWebhookRoute = ApiPublicPluggyWebhookRouteImport.update({
   path: '/api/public/pluggy/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicAdminEventsIndexRoute =
-  ApiPublicAdminEventsIndexRouteImport.update({
-    id: '/api/public/admin/events/',
-    path: '/api/public/admin/events/',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicAdminEventsTestRoute =
-  ApiPublicAdminEventsTestRouteImport.update({
-    id: '/api/public/admin/events/test',
-    path: '/api/public/admin/events/test',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicAdminFeaturesIndexRoute =
-  ApiPublicAdminFeaturesIndexRouteImport.update({
-    id: '/api/public/admin/features/',
-    path: '/api/public/admin/features/',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicAdminFeaturesCodeRoute =
-  ApiPublicAdminFeaturesCodeRouteImport.update({
-    id: '/api/public/admin/features/$code',
-    path: '/api/public/admin/features/$code',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicAdminUsersIndexRoute =
-  ApiPublicAdminUsersIndexRouteImport.update({
-    id: '/api/public/admin/users/',
-    path: '/api/public/admin/users/',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicAdminUsersIdRoute = ApiPublicAdminUsersIdRouteImport.update({
-  id: '/api/public/admin/users/$id',
-  path: '/api/public/admin/users/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cadastro': typeof CadastroRoute
   '/confirmar-email': typeof ConfirmarEmailRoute
   '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/termos': typeof TermosRoute
-  '/assinaturas': typeof AuthenticatedAssinaturasRoute
-  '/assistente': typeof AuthenticatedAssistenteRoute
-  '/boas-vindas': typeof AuthenticatedBoasVindasRoute
   '/cartoes': typeof AuthenticatedCartoesRoute
-  '/conta': typeof AuthenticatedContaRoute
-  '/dias': typeof AuthenticatedDiasRoute
-  '/futuro': typeof AuthenticatedFuturoRoute
-  '/gastos': typeof AuthenticatedGastosRoute
+  '/compartilhar': typeof AuthenticatedCompartilharRoute
+  '/contas': typeof AuthenticatedContasRoute
+  '/gastos': typeof AuthenticatedGastosRouteWithChildren
   '/inicio': typeof AuthenticatedInicioRoute
   '/investimentos': typeof AuthenticatedInvestimentosRoute
   '/perfil': typeof AuthenticatedPerfilRoute
-  '/poupar': typeof AuthenticatedPouparRoute
-  '/raio-x': typeof AuthenticatedRaioXRoute
-  '/troca': typeof AuthenticatedTrocaRoute
-  '/whatsapp': typeof AuthenticatedWhatsappRoute
-  '/categoria/$grupo': typeof AuthenticatedCategoriaGrupoRoute
-  '/corte/$codigo': typeof AuthenticatedCorteCodigoRoute
-  '/api/public/admin/overview': typeof ApiPublicAdminOverviewRoute
+  '/sincronizando/$itemId': typeof SincronizandoItemIdRoute
+  '/gastos/$categoria': typeof AuthenticatedGastosCategoriaRoute
+  '/api/public/jobs/sync': typeof ApiPublicJobsSyncRoute
   '/api/public/pluggy/webhook': typeof ApiPublicPluggyWebhookRoute
-  '/api/public/admin/events/test': typeof ApiPublicAdminEventsTestRoute
-  '/api/public/admin/features/$code': typeof ApiPublicAdminFeaturesCodeRoute
-  '/api/public/admin/users/$id': typeof ApiPublicAdminUsersIdRoute
-  '/api/public/admin/events/': typeof ApiPublicAdminEventsIndexRoute
-  '/api/public/admin/features/': typeof ApiPublicAdminFeaturesIndexRoute
-  '/api/public/admin/users/': typeof ApiPublicAdminUsersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cadastro': typeof CadastroRoute
   '/confirmar-email': typeof ConfirmarEmailRoute
   '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/termos': typeof TermosRoute
-  '/assinaturas': typeof AuthenticatedAssinaturasRoute
-  '/assistente': typeof AuthenticatedAssistenteRoute
-  '/boas-vindas': typeof AuthenticatedBoasVindasRoute
   '/cartoes': typeof AuthenticatedCartoesRoute
-  '/conta': typeof AuthenticatedContaRoute
-  '/dias': typeof AuthenticatedDiasRoute
-  '/futuro': typeof AuthenticatedFuturoRoute
-  '/gastos': typeof AuthenticatedGastosRoute
+  '/compartilhar': typeof AuthenticatedCompartilharRoute
+  '/contas': typeof AuthenticatedContasRoute
+  '/gastos': typeof AuthenticatedGastosRouteWithChildren
   '/inicio': typeof AuthenticatedInicioRoute
   '/investimentos': typeof AuthenticatedInvestimentosRoute
   '/perfil': typeof AuthenticatedPerfilRoute
-  '/poupar': typeof AuthenticatedPouparRoute
-  '/raio-x': typeof AuthenticatedRaioXRoute
-  '/troca': typeof AuthenticatedTrocaRoute
-  '/whatsapp': typeof AuthenticatedWhatsappRoute
-  '/categoria/$grupo': typeof AuthenticatedCategoriaGrupoRoute
-  '/corte/$codigo': typeof AuthenticatedCorteCodigoRoute
-  '/api/public/admin/overview': typeof ApiPublicAdminOverviewRoute
+  '/sincronizando/$itemId': typeof SincronizandoItemIdRoute
+  '/gastos/$categoria': typeof AuthenticatedGastosCategoriaRoute
+  '/api/public/jobs/sync': typeof ApiPublicJobsSyncRoute
   '/api/public/pluggy/webhook': typeof ApiPublicPluggyWebhookRoute
-  '/api/public/admin/events/test': typeof ApiPublicAdminEventsTestRoute
-  '/api/public/admin/features/$code': typeof ApiPublicAdminFeaturesCodeRoute
-  '/api/public/admin/users/$id': typeof ApiPublicAdminUsersIdRoute
-  '/api/public/admin/events': typeof ApiPublicAdminEventsIndexRoute
-  '/api/public/admin/features': typeof ApiPublicAdminFeaturesIndexRoute
-  '/api/public/admin/users': typeof ApiPublicAdminUsersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/cadastro': typeof CadastroRoute
   '/confirmar-email': typeof ConfirmarEmailRoute
   '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/termos': typeof TermosRoute
-  '/_authenticated/assinaturas': typeof AuthenticatedAssinaturasRoute
-  '/_authenticated/assistente': typeof AuthenticatedAssistenteRoute
-  '/_authenticated/boas-vindas': typeof AuthenticatedBoasVindasRoute
   '/_authenticated/cartoes': typeof AuthenticatedCartoesRoute
-  '/_authenticated/conta': typeof AuthenticatedContaRoute
-  '/_authenticated/dias': typeof AuthenticatedDiasRoute
-  '/_authenticated/futuro': typeof AuthenticatedFuturoRoute
-  '/_authenticated/gastos': typeof AuthenticatedGastosRoute
+  '/_authenticated/compartilhar': typeof AuthenticatedCompartilharRoute
+  '/_authenticated/contas': typeof AuthenticatedContasRoute
+  '/_authenticated/gastos': typeof AuthenticatedGastosRouteWithChildren
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
   '/_authenticated/investimentos': typeof AuthenticatedInvestimentosRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
-  '/_authenticated/poupar': typeof AuthenticatedPouparRoute
-  '/_authenticated/raio-x': typeof AuthenticatedRaioXRoute
-  '/_authenticated/troca': typeof AuthenticatedTrocaRoute
-  '/_authenticated/whatsapp': typeof AuthenticatedWhatsappRoute
-  '/_authenticated/categoria/$grupo': typeof AuthenticatedCategoriaGrupoRoute
-  '/_authenticated/corte/$codigo': typeof AuthenticatedCorteCodigoRoute
-  '/api/public/admin/overview': typeof ApiPublicAdminOverviewRoute
+  '/sincronizando/$itemId': typeof SincronizandoItemIdRoute
+  '/_authenticated/gastos/$categoria': typeof AuthenticatedGastosCategoriaRoute
+  '/api/public/jobs/sync': typeof ApiPublicJobsSyncRoute
   '/api/public/pluggy/webhook': typeof ApiPublicPluggyWebhookRoute
-  '/api/public/admin/events/test': typeof ApiPublicAdminEventsTestRoute
-  '/api/public/admin/features/$code': typeof ApiPublicAdminFeaturesCodeRoute
-  '/api/public/admin/users/$id': typeof ApiPublicAdminUsersIdRoute
-  '/api/public/admin/events/': typeof ApiPublicAdminEventsIndexRoute
-  '/api/public/admin/features/': typeof ApiPublicAdminFeaturesIndexRoute
-  '/api/public/admin/users/': typeof ApiPublicAdminUsersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/auth'
+    | '/cadastro'
     | '/confirmar-email'
     | '/privacidade'
     | '/reset-password'
     | '/termos'
-    | '/assinaturas'
-    | '/assistente'
-    | '/boas-vindas'
     | '/cartoes'
-    | '/conta'
-    | '/dias'
-    | '/futuro'
+    | '/compartilhar'
+    | '/contas'
     | '/gastos'
     | '/inicio'
     | '/investimentos'
     | '/perfil'
-    | '/poupar'
-    | '/raio-x'
-    | '/troca'
-    | '/whatsapp'
-    | '/categoria/$grupo'
-    | '/corte/$codigo'
-    | '/api/public/admin/overview'
+    | '/sincronizando/$itemId'
+    | '/gastos/$categoria'
+    | '/api/public/jobs/sync'
     | '/api/public/pluggy/webhook'
-    | '/api/public/admin/events/test'
-    | '/api/public/admin/features/$code'
-    | '/api/public/admin/users/$id'
-    | '/api/public/admin/events/'
-    | '/api/public/admin/features/'
-    | '/api/public/admin/users/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
+    | '/cadastro'
     | '/confirmar-email'
     | '/privacidade'
     | '/reset-password'
     | '/termos'
-    | '/assinaturas'
-    | '/assistente'
-    | '/boas-vindas'
     | '/cartoes'
-    | '/conta'
-    | '/dias'
-    | '/futuro'
+    | '/compartilhar'
+    | '/contas'
     | '/gastos'
     | '/inicio'
     | '/investimentos'
     | '/perfil'
-    | '/poupar'
-    | '/raio-x'
-    | '/troca'
-    | '/whatsapp'
-    | '/categoria/$grupo'
-    | '/corte/$codigo'
-    | '/api/public/admin/overview'
+    | '/sincronizando/$itemId'
+    | '/gastos/$categoria'
+    | '/api/public/jobs/sync'
     | '/api/public/pluggy/webhook'
-    | '/api/public/admin/events/test'
-    | '/api/public/admin/features/$code'
-    | '/api/public/admin/users/$id'
-    | '/api/public/admin/events'
-    | '/api/public/admin/features'
-    | '/api/public/admin/users'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/cadastro'
     | '/confirmar-email'
     | '/privacidade'
     | '/reset-password'
     | '/termos'
-    | '/_authenticated/assinaturas'
-    | '/_authenticated/assistente'
-    | '/_authenticated/boas-vindas'
     | '/_authenticated/cartoes'
-    | '/_authenticated/conta'
-    | '/_authenticated/dias'
-    | '/_authenticated/futuro'
+    | '/_authenticated/compartilhar'
+    | '/_authenticated/contas'
     | '/_authenticated/gastos'
     | '/_authenticated/inicio'
     | '/_authenticated/investimentos'
     | '/_authenticated/perfil'
-    | '/_authenticated/poupar'
-    | '/_authenticated/raio-x'
-    | '/_authenticated/troca'
-    | '/_authenticated/whatsapp'
-    | '/_authenticated/categoria/$grupo'
-    | '/_authenticated/corte/$codigo'
-    | '/api/public/admin/overview'
+    | '/sincronizando/$itemId'
+    | '/_authenticated/gastos/$categoria'
+    | '/api/public/jobs/sync'
     | '/api/public/pluggy/webhook'
-    | '/api/public/admin/events/test'
-    | '/api/public/admin/features/$code'
-    | '/api/public/admin/users/$id'
-    | '/api/public/admin/events/'
-    | '/api/public/admin/features/'
-    | '/api/public/admin/users/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  CadastroRoute: typeof CadastroRoute
   ConfirmarEmailRoute: typeof ConfirmarEmailRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermosRoute: typeof TermosRoute
-  ApiPublicAdminOverviewRoute: typeof ApiPublicAdminOverviewRoute
+  SincronizandoItemIdRoute: typeof SincronizandoItemIdRoute
+  ApiPublicJobsSyncRoute: typeof ApiPublicJobsSyncRoute
   ApiPublicPluggyWebhookRoute: typeof ApiPublicPluggyWebhookRoute
-  ApiPublicAdminEventsTestRoute: typeof ApiPublicAdminEventsTestRoute
-  ApiPublicAdminFeaturesCodeRoute: typeof ApiPublicAdminFeaturesCodeRoute
-  ApiPublicAdminUsersIdRoute: typeof ApiPublicAdminUsersIdRoute
-  ApiPublicAdminEventsIndexRoute: typeof ApiPublicAdminEventsIndexRoute
-  ApiPublicAdminFeaturesIndexRoute: typeof ApiPublicAdminFeaturesIndexRoute
-  ApiPublicAdminUsersIndexRoute: typeof ApiPublicAdminUsersIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -454,6 +288,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cadastro': {
+      id: '/cadastro'
+      path: '/cadastro'
+      fullPath: '/cadastro'
+      preLoaderRoute: typeof CadastroRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/confirmar-email': {
@@ -484,27 +325,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermosRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/assinaturas': {
-      id: '/_authenticated/assinaturas'
-      path: '/assinaturas'
-      fullPath: '/assinaturas'
-      preLoaderRoute: typeof AuthenticatedAssinaturasRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/assistente': {
-      id: '/_authenticated/assistente'
-      path: '/assistente'
-      fullPath: '/assistente'
-      preLoaderRoute: typeof AuthenticatedAssistenteRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/boas-vindas': {
-      id: '/_authenticated/boas-vindas'
-      path: '/boas-vindas'
-      fullPath: '/boas-vindas'
-      preLoaderRoute: typeof AuthenticatedBoasVindasRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/cartoes': {
       id: '/_authenticated/cartoes'
       path: '/cartoes'
@@ -512,25 +332,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCartoesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/conta': {
-      id: '/_authenticated/conta'
-      path: '/conta'
-      fullPath: '/conta'
-      preLoaderRoute: typeof AuthenticatedContaRouteImport
+    '/_authenticated/compartilhar': {
+      id: '/_authenticated/compartilhar'
+      path: '/compartilhar'
+      fullPath: '/compartilhar'
+      preLoaderRoute: typeof AuthenticatedCompartilharRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/dias': {
-      id: '/_authenticated/dias'
-      path: '/dias'
-      fullPath: '/dias'
-      preLoaderRoute: typeof AuthenticatedDiasRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/futuro': {
-      id: '/_authenticated/futuro'
-      path: '/futuro'
-      fullPath: '/futuro'
-      preLoaderRoute: typeof AuthenticatedFuturoRouteImport
+    '/_authenticated/contas': {
+      id: '/_authenticated/contas'
+      path: '/contas'
+      fullPath: '/contas'
+      preLoaderRoute: typeof AuthenticatedContasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/gastos': {
@@ -561,53 +374,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPerfilRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/poupar': {
-      id: '/_authenticated/poupar'
-      path: '/poupar'
-      fullPath: '/poupar'
-      preLoaderRoute: typeof AuthenticatedPouparRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/sincronizando/$itemId': {
+      id: '/sincronizando/$itemId'
+      path: '/sincronizando/$itemId'
+      fullPath: '/sincronizando/$itemId'
+      preLoaderRoute: typeof SincronizandoItemIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/raio-x': {
-      id: '/_authenticated/raio-x'
-      path: '/raio-x'
-      fullPath: '/raio-x'
-      preLoaderRoute: typeof AuthenticatedRaioXRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/_authenticated/gastos/$categoria': {
+      id: '/_authenticated/gastos/$categoria'
+      path: '/$categoria'
+      fullPath: '/gastos/$categoria'
+      preLoaderRoute: typeof AuthenticatedGastosCategoriaRouteImport
+      parentRoute: typeof AuthenticatedGastosRoute
     }
-    '/_authenticated/troca': {
-      id: '/_authenticated/troca'
-      path: '/troca'
-      fullPath: '/troca'
-      preLoaderRoute: typeof AuthenticatedTrocaRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/whatsapp': {
-      id: '/_authenticated/whatsapp'
-      path: '/whatsapp'
-      fullPath: '/whatsapp'
-      preLoaderRoute: typeof AuthenticatedWhatsappRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/categoria/$grupo': {
-      id: '/_authenticated/categoria/$grupo'
-      path: '/categoria/$grupo'
-      fullPath: '/categoria/$grupo'
-      preLoaderRoute: typeof AuthenticatedCategoriaGrupoRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/corte/$codigo': {
-      id: '/_authenticated/corte/$codigo'
-      path: '/corte/$codigo'
-      fullPath: '/corte/$codigo'
-      preLoaderRoute: typeof AuthenticatedCorteCodigoRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/api/public/admin/overview': {
-      id: '/api/public/admin/overview'
-      path: '/api/public/admin/overview'
-      fullPath: '/api/public/admin/overview'
-      preLoaderRoute: typeof ApiPublicAdminOverviewRouteImport
+    '/api/public/jobs/sync': {
+      id: '/api/public/jobs/sync'
+      path: '/api/public/jobs/sync'
+      fullPath: '/api/public/jobs/sync'
+      preLoaderRoute: typeof ApiPublicJobsSyncRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/pluggy/webhook': {
@@ -617,89 +402,38 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPluggyWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/admin/events/': {
-      id: '/api/public/admin/events/'
-      path: '/api/public/admin/events'
-      fullPath: '/api/public/admin/events/'
-      preLoaderRoute: typeof ApiPublicAdminEventsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/admin/events/test': {
-      id: '/api/public/admin/events/test'
-      path: '/api/public/admin/events/test'
-      fullPath: '/api/public/admin/events/test'
-      preLoaderRoute: typeof ApiPublicAdminEventsTestRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/admin/features/': {
-      id: '/api/public/admin/features/'
-      path: '/api/public/admin/features'
-      fullPath: '/api/public/admin/features/'
-      preLoaderRoute: typeof ApiPublicAdminFeaturesIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/admin/features/$code': {
-      id: '/api/public/admin/features/$code'
-      path: '/api/public/admin/features/$code'
-      fullPath: '/api/public/admin/features/$code'
-      preLoaderRoute: typeof ApiPublicAdminFeaturesCodeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/admin/users/': {
-      id: '/api/public/admin/users/'
-      path: '/api/public/admin/users'
-      fullPath: '/api/public/admin/users/'
-      preLoaderRoute: typeof ApiPublicAdminUsersIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/admin/users/$id': {
-      id: '/api/public/admin/users/$id'
-      path: '/api/public/admin/users/$id'
-      fullPath: '/api/public/admin/users/$id'
-      preLoaderRoute: typeof ApiPublicAdminUsersIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
+interface AuthenticatedGastosRouteChildren {
+  AuthenticatedGastosCategoriaRoute: typeof AuthenticatedGastosCategoriaRoute
+}
+
+const AuthenticatedGastosRouteChildren: AuthenticatedGastosRouteChildren = {
+  AuthenticatedGastosCategoriaRoute: AuthenticatedGastosCategoriaRoute,
+}
+
+const AuthenticatedGastosRouteWithChildren =
+  AuthenticatedGastosRoute._addFileChildren(AuthenticatedGastosRouteChildren)
+
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedAssinaturasRoute: typeof AuthenticatedAssinaturasRoute
-  AuthenticatedAssistenteRoute: typeof AuthenticatedAssistenteRoute
-  AuthenticatedBoasVindasRoute: typeof AuthenticatedBoasVindasRoute
   AuthenticatedCartoesRoute: typeof AuthenticatedCartoesRoute
-  AuthenticatedContaRoute: typeof AuthenticatedContaRoute
-  AuthenticatedDiasRoute: typeof AuthenticatedDiasRoute
-  AuthenticatedFuturoRoute: typeof AuthenticatedFuturoRoute
-  AuthenticatedGastosRoute: typeof AuthenticatedGastosRoute
+  AuthenticatedCompartilharRoute: typeof AuthenticatedCompartilharRoute
+  AuthenticatedContasRoute: typeof AuthenticatedContasRoute
+  AuthenticatedGastosRoute: typeof AuthenticatedGastosRouteWithChildren
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
   AuthenticatedInvestimentosRoute: typeof AuthenticatedInvestimentosRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
-  AuthenticatedPouparRoute: typeof AuthenticatedPouparRoute
-  AuthenticatedRaioXRoute: typeof AuthenticatedRaioXRoute
-  AuthenticatedTrocaRoute: typeof AuthenticatedTrocaRoute
-  AuthenticatedWhatsappRoute: typeof AuthenticatedWhatsappRoute
-  AuthenticatedCategoriaGrupoRoute: typeof AuthenticatedCategoriaGrupoRoute
-  AuthenticatedCorteCodigoRoute: typeof AuthenticatedCorteCodigoRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedAssinaturasRoute: AuthenticatedAssinaturasRoute,
-  AuthenticatedAssistenteRoute: AuthenticatedAssistenteRoute,
-  AuthenticatedBoasVindasRoute: AuthenticatedBoasVindasRoute,
   AuthenticatedCartoesRoute: AuthenticatedCartoesRoute,
-  AuthenticatedContaRoute: AuthenticatedContaRoute,
-  AuthenticatedDiasRoute: AuthenticatedDiasRoute,
-  AuthenticatedFuturoRoute: AuthenticatedFuturoRoute,
-  AuthenticatedGastosRoute: AuthenticatedGastosRoute,
+  AuthenticatedCompartilharRoute: AuthenticatedCompartilharRoute,
+  AuthenticatedContasRoute: AuthenticatedContasRoute,
+  AuthenticatedGastosRoute: AuthenticatedGastosRouteWithChildren,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
   AuthenticatedInvestimentosRoute: AuthenticatedInvestimentosRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
-  AuthenticatedPouparRoute: AuthenticatedPouparRoute,
-  AuthenticatedRaioXRoute: AuthenticatedRaioXRoute,
-  AuthenticatedTrocaRoute: AuthenticatedTrocaRoute,
-  AuthenticatedWhatsappRoute: AuthenticatedWhatsappRoute,
-  AuthenticatedCategoriaGrupoRoute: AuthenticatedCategoriaGrupoRoute,
-  AuthenticatedCorteCodigoRoute: AuthenticatedCorteCodigoRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -709,18 +443,14 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  CadastroRoute: CadastroRoute,
   ConfirmarEmailRoute: ConfirmarEmailRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermosRoute: TermosRoute,
-  ApiPublicAdminOverviewRoute: ApiPublicAdminOverviewRoute,
+  SincronizandoItemIdRoute: SincronizandoItemIdRoute,
+  ApiPublicJobsSyncRoute: ApiPublicJobsSyncRoute,
   ApiPublicPluggyWebhookRoute: ApiPublicPluggyWebhookRoute,
-  ApiPublicAdminEventsTestRoute: ApiPublicAdminEventsTestRoute,
-  ApiPublicAdminFeaturesCodeRoute: ApiPublicAdminFeaturesCodeRoute,
-  ApiPublicAdminUsersIdRoute: ApiPublicAdminUsersIdRoute,
-  ApiPublicAdminEventsIndexRoute: ApiPublicAdminEventsIndexRoute,
-  ApiPublicAdminFeaturesIndexRoute: ApiPublicAdminFeaturesIndexRoute,
-  ApiPublicAdminUsersIndexRoute: ApiPublicAdminUsersIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
