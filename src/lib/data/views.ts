@@ -127,7 +127,10 @@ export interface CardView {
   readonly status: BillStatus;
   readonly usage: LimitUsage | null;
   readonly closedBills: ReadonlyArray<{ readonly bill: BillRow; readonly status: BillStatus }>;
+  // Compras até hoje (a lista "Compras recentes").
   readonly recent: ReadonlyArray<TransactionRow>;
+  // Parcelas com data futura, que o banco já manda: entram nas próximas faturas.
+  readonly upcoming: ReadonlyArray<TransactionRow>;
 }
 
 function toCardTx(tx: TransactionRow): CardTransaction {
@@ -188,7 +191,7 @@ export function useCards(): ReadonlyArray<CardView> {
       .filter((bill) => bill.account_id === account.id)
       .map((bill) => toBill(bill));
     const dates = nextDates(cardBills, today, account.due_date);
-    const fromTx = openBillCents(cardTx, cardBills, today);
+    const fromTx = openBillCents(cardTx, cardBills, today, dates.closing);
     const openCents = own.length > 0 ? fromTx : (account.balance_cents ?? 0);
     const closed = bills
       .filter((bill) => bill.account_id === account.id)
@@ -214,7 +217,8 @@ export function useCards(): ReadonlyArray<CardView> {
       status: shown.status,
       usage: limitUsage(account.credit_limit_cents, null, account.available_limit_cents),
       closedBills: closed,
-      recent: own.filter((tx) => !tx.is_card_payment).slice(0, 20),
+      recent: own.filter((tx) => !tx.is_card_payment && tx.local_date <= today).slice(0, 20),
+      upcoming: own.filter((tx) => !tx.is_card_payment && tx.local_date > today),
     };
   });
 }

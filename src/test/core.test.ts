@@ -148,6 +148,9 @@ describe("cartões", () => {
       card({ localDate: "2026-12-09", amountCents: 2500 }),
     ];
     expect(openBillCents(txs, bills, "2026-12-10")).toBe(2500);
+    // Parcela com data depois do próximo fechamento é de uma fatura futura.
+    const future = [...txs, card({ localDate: "2027-03-10", amountCents: 9999 })];
+    expect(openBillCents(future, bills, "2026-12-10", "2027-01-08")).toBe(2500);
     expect(nextDates(bills, "2026-12-10", null).due).toBe("2027-01-15");
   });
   it("marca a fatura paga quando os pagamentos cobrem o total", () => {

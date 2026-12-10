@@ -132,7 +132,8 @@ function Activities(): ReactElement {
   const bankOf = new Map(items.map((item) => [item.id, item.connector_name ?? "Banco"]));
   const activities: Array<Activity> = rows.flatMap((tx) => {
     const kind = kindOf(tx, types);
-    if (kind === null) {
+    // Parcelas futuras que o banco já manda ficam de fora até chegar o dia delas.
+    if (kind === null || tx.local_date > today) {
       return [];
     }
     const flow = toFlowTransaction(tx, types);

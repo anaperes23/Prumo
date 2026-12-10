@@ -41,10 +41,13 @@ export function lastClosedBill(bills: ReadonlyArray<Bill>, today: string): Bill 
 }
 
 // Fatura aberta: compras e estornos depois do último fechamento (ou sem fatura ainda).
+// Parcelas futuras chegam com data futura (ex.: parcela de outubro do ano que vem): só entra o que
+// cai até o próximo fechamento (`until`), o resto é de faturas futuras.
 export function openBillCents(
   transactions: ReadonlyArray<CardTransaction>,
   bills: ReadonlyArray<Bill>,
   today: string,
+  until: string | null = null,
 ): number {
   const last = lastClosedBill(bills, today);
   const from = last === null ? null : inferClosingDate(last);
@@ -52,9 +55,11 @@ export function openBillCents(
     bills.flatMap((bill) => (inferClosingDate(bill) <= today ? [bill.id] : [])),
   );
   return transactions
-    .filter((tx) => !tx.isCardPayment)
-    .filter((tx) =>
-      tx.billId === null ? from === null || tx.localDate > from : !closedIds.has(tx.billId),
+    .filter(
+      (tx) =>
+        !tx.isCardPayment &&
+        (until === null || tx.localDate <= until) &&
+        (tx.billId === null ? from === null || tx.localDate > from : !closedIds.has(tx.billId)),
     )
     .reduce((sum, tx) => sum + tx.amountCents, 0);
 }

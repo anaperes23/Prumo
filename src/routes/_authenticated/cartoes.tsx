@@ -113,7 +113,7 @@ function CardDetail({
 }: Readonly<{ card: CardView; hidden: boolean; position: string }>): ReactElement {
   const month = monthOf(todayInSaoPaulo());
   const future = futureInstallments(
-    card.recent.map((tx) => ({
+    [...card.recent, ...card.upcoming].map((tx) => ({
       localDate: tx.local_date,
       amountCents: tx.amount_cents,
       status: tx.status,
