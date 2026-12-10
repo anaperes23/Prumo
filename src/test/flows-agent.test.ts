@@ -4,7 +4,8 @@ import { findAmountCents, findWhen, guessCategory, interpret } from "@/lib/core/
 import type { FlowTransaction } from "@/lib/core/flows";
 import { inflowGroup, outflowGroup, summarizeFlows } from "@/lib/core/flows";
 import { bankFromText, bankOfAccount } from "@/lib/core/banks";
-import { mapPluggyCategory } from "@/lib/core/categories";
+import type { CategoryInput } from "@/lib/core/categories";
+import { finalCategory, mapPluggyCategory } from "@/lib/core/categories";
 import type { CardTransaction } from "@/lib/core/cards";
 import { billMonthFor, currentBill, upcomingBills } from "@/lib/core/cards";
 import { investmentCategory } from "@/lib/core/investments";
@@ -263,5 +264,22 @@ describe("saídas do mês com dados reais", () => {
     expect(mapPluggyCategory("Traffic tickets")).toBe("impostos");
     expect(mapPluggyCategory("Accomodation")).toBe("lazer");
     expect(mapPluggyCategory("Transfer - Bank Slip")).toBe("outros");
+  });
+});
+
+function input(description: string, pluggyCategory: string): CategoryInput {
+  return { description, merchantName: null, merchantCnpj: null, pluggyCategory };
+}
+
+describe("categoria pelo nome do lançamento", () => {
+  it("entrada de parcelamento é pagamento de fatura e refinanciamento é dívida", () => {
+    expect(finalCategory(input("Entrada de parcelamento Cartão", "Shopping"), [])).toBe(
+      "pagamento_fatura",
+    );
+    expect(finalCategory(input("PARCELA DE REFINAN01/11", "Shopping"), [])).toBe("emprestimos");
+    expect(
+      finalCategory(input("IOF REFINANCIAMENTO DE FATURA", "Tax on financial operations"), []),
+    ).toBe("impostos");
+    expect(finalCategory(input("Mercado Livre", "Shopping"), [])).toBe("compras");
   });
 });

@@ -282,5 +282,33 @@ export function finalCategory(
       return rule.categoryId;
     }
   }
-  return mapPluggyCategory(input.pluggyCategory);
+  return categoryFromDescription(text) ?? mapPluggyCategory(input.pluggyCategory);
+}
+
+// O que o nome do lançamento diz melhor que a categoria da Pluggy (que chama tudo de "Shopping"):
+// - pagar a fatura (inclusive a entrada de um parcelamento) não é gasto, a compra já contou no cartão;
+// - parcela de refinanciamento ou de parcelamento de fatura é dívida, como um empréstimo.
+const DESCRIPTION_RULES: ReadonlyArray<readonly [CategoryId, RegExp]> = [
+  [
+    "impostos",
+    /(^|[^a-z])iof([^a-z]|$)|juros (de )?(rotativo|parcelamento|financiamento)|encargos/u,
+  ],
+  [
+    "emprestimos",
+    /parcela de refinan|refinanciamento de fatura|parcelamento de fatura|parc(ela)? (do )?parcelamento/u,
+  ],
+  [
+    "pagamento_fatura",
+    /entrada de parcelamento|pagamento (de |da )?fatura|pagto fatura|pag fatura|pagamento cartao|pgto fatura/u,
+  ],
+];
+
+export function categoryFromDescription(text: string): CategoryId | null {
+  const clean = plain(text);
+  for (const [id, pattern] of DESCRIPTION_RULES) {
+    if (pattern.test(clean)) {
+      return id;
+    }
+  }
+  return null;
 }
