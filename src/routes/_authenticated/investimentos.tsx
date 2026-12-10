@@ -4,10 +4,10 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import type { ReactElement } from "react";
 
-import { sliceColor } from "@/components/prumo/charts";
+import { Donut, sliceColor } from "@/components/prumo/charts";
 import { Empty, Glass, Label, Money } from "@/components/prumo/ui";
 import { todayInSaoPaulo } from "@/lib/core/dates";
-import type { InvestmentCategoryId, Period } from "@/lib/core/investments";
+import type { DailyPoint, InvestmentCategoryId, Period } from "@/lib/core/investments";
 import { cdiAccumulated, describeRate, investmentSubtypeName } from "@/lib/core/investments";
 import { formatRatio, formatSignedCents } from "@/lib/core/money";
 import { useApp } from "@/lib/data/app-context";
@@ -43,8 +43,16 @@ function Investments(): ReactElement {
           change.fromDate,
           todayInSaoPaulo(),
         );
-  const max = Math.max(1, ...portfolio.points.map((point) => point.grossCents));
   const chart = portfolio.points.slice(-60);
+  // CDI acumulado no mesmo período, partindo do primeiro valor do gráfico.
+  const rates = new Map(cdi.map((row) => [row.date, row.rate_percent]));
+  let growth = 1;
+  const cdiSeries = chart.map((point, index) => {
+    if (index > 0) {
+      growth *= 1 + (rates.get(point.date) ?? 0) / 100;
+    }
+    return (chart[0]?.grossCents ?? 0) * growth;
+  });
   const groups = groupInvestments(portfolio.investments);
   const [open, setOpen] = useState<InvestmentCategoryId | null>(null);
   const selected = groups.find((group) => group.id === open) ?? null;
@@ -80,26 +88,38 @@ function Investments(): ReactElement {
               </span>
             )}
             {chart.length > 1 ? (
-              <svg
-                viewBox={`0 0 ${String(chart.length - 1)} 40`}
-                preserveAspectRatio="none"
-                className="h-16 w-full"
-                aria-hidden="true"
-              >
-                <polyline
-                  points={chart
-                    .map(
-                      (point, index) =>
-                        `${String(index)},${String(40 - (point.grossCents / max) * 36)}`,
-                    )
-                    .join(" ")}
-                  fill="none"
-                  className="stroke-lima"
-                  strokeWidth="1.5"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </svg>
-            ) : null}
+              <EvolutionChart points={chart} cdi={cdiSeries} />
+            ) : (
+              <div className="flex items-center gap-4">
+                <Donut
+                  size={112}
+                  label="Carteira por categoria"
+                  parts={groups.map((group, position) => ({
+                    key: group.id,
+                    cents: group.cents,
+                    color: sliceColor(position),
+                  }))}
+                >
+                  <span className="text-[11px] text-suave">por tipo</span>
+                </Donut>
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  {groups.map((group, position) => (
+                    <div key={group.id} className="flex items-center gap-1.5 text-xs">
+                      <span
+                        aria-hidden="true"
+                        className="size-2 shrink-0 rounded-full"
+                        style={{ background: sliceColor(position) }}
+                      />
+                      <span className="min-w-0 flex-1 truncate text-claro">{group.name}</span>
+                      <span className="font-semibold">{Math.round(group.share * 100)}%</span>
+                    </div>
+                  ))}
+                  <p className="pt-1 text-[11px] leading-4 text-suave">
+                    A linha de evolução começa amanhã: o Prumo guarda uma foto da carteira por dia.
+                  </p>
+                </div>
+              </div>
+            )}
             <div role="group" aria-label="Período" className="flex gap-2">
               {PERIODS.map((entry) => (
                 <button
@@ -259,6 +279,63 @@ function CategoryDetail({
           <p className="px-1 text-xs text-suave">Os valores vêm dos bancos conectados.</p>
         </>
       )}
+    </div>
+  );
+}
+
+function EvolutionChart({
+  points,
+  cdi,
+}: Readonly<{ points: ReadonlyArray<DailyPoint>; cdi: ReadonlyArray<number> }>): ReactElement {
+  const values = [...points.map((point) => point.grossCents), ...cdi];
+  const max = Math.max(...values);
+  const min = Math.min(...values);
+  const span = Math.max(1, max - min);
+  const width = points.length - 1;
+  const y = (value: number): number => 46 - ((value - min) / span) * 42;
+  const line = points
+    .map((point, index) => `${String(index)},${String(y(point.grossCents))}`)
+    .join(" ");
+  const cdiLine = cdi.map((value, index) => `${String(index)},${String(y(value))}`).join(" ");
+  return (
+    <div className="flex flex-col gap-2">
+      <svg
+        viewBox={`0 0 ${String(width)} 50`}
+        preserveAspectRatio="none"
+        className="h-36 w-full"
+        role="img"
+        aria-label="Evolução da carteira comparada ao CDI"
+      >
+        <polygon points={`0,50 ${line} ${String(width)},50`} className="fill-lima/20" />
+        <polyline
+          points={line}
+          fill="none"
+          className="stroke-lima"
+          strokeWidth="2.5"
+          vectorEffect="non-scaling-stroke"
+        />
+        <polyline
+          points={cdiLine}
+          fill="none"
+          className="stroke-white"
+          strokeWidth="1.5"
+          strokeDasharray="2 4"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      <div className="flex gap-4 text-xs text-claro">
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="size-2 rounded-full bg-lima" />
+          Seus investimentos
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="size-2 rounded-full border border-dashed border-white"
+          />
+          100% CDI
+        </span>
+      </div>
     </div>
   );
 }
