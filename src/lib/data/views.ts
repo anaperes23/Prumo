@@ -8,6 +8,8 @@ import type {
   ItemRow,
   TransactionRow,
 } from "@/integrations/supabase/types";
+import type { BankBrand } from "@/lib/core/banks";
+import { bankOfAccount } from "@/lib/core/banks";
 import type { Bill, BillStatus, CardTransaction, LimitUsage } from "@/lib/core/cards";
 import { billStatus, currentBill, limitUsage, nextDates, openBillCents } from "@/lib/core/cards";
 import { addDays, monthOf, todayInSaoPaulo } from "@/lib/core/dates";
@@ -64,6 +66,38 @@ export function blockedItemIds(items: ReadonlyArray<ItemRow>): ReadonlySet<strin
   );
 }
 
+// Banco de uma conta: pelo conector, pela conta corrente do mesmo item ou pelo nome da conta.
+export function accountBank(
+  account: AccountRow,
+  accounts: ReadonlyArray<AccountRow>,
+  items: ReadonlyArray<ItemRow>,
+): BankBrand | null {
+  const same = accounts
+    .filter((other) => other.item_id === account.item_id)
+    .toSorted((a, b) => (a.type === "BANK" ? 0 : 1) - (b.type === "BANK" ? 0 : 1))
+    .map((other) => other.name);
+  const item = items.find((entry) => entry.id === account.item_id);
+  return bankOfAccount(account, same, item?.connector_name ?? null);
+}
+
+// Banco de um item conectado (todas as contas de um item são do mesmo banco).
+export function itemBank(item: ItemRow, accounts: ReadonlyArray<AccountRow>): BankBrand | null {
+  const own = accounts.find((account) => account.item_id === item.id);
+  return own === undefined
+    ? bankOfAccount({ name: null, item_id: item.id }, [], item.connector_name)
+    : accountBank(own, accounts, [item]);
+}
+
+function uniqueBrands(brands: ReadonlyArray<BankBrand | null>): ReadonlyArray<BankBrand> {
+  const seen = new Map<string, BankBrand>();
+  for (const brand of brands) {
+    if (brand !== null && !seen.has(brand.id)) {
+      seen.set(brand.id, brand);
+    }
+  }
+  return Array.from(seen.values());
+}
+
 export interface BalancesView {
   readonly items: ReadonlyArray<ItemRow>;
   readonly accounts: ReadonlyArray<AccountRow>;
@@ -71,6 +105,8 @@ export interface BalancesView {
   readonly counted: number;
   readonly banks: number;
   readonly lastUpdate: string | null;
+  // Bancos das contas somadas, sem repetir (as bolinhas do quadro de saldo).
+  readonly bankBrands: ReadonlyArray<BankBrand>;
 }
 
 export function useBalances(): BalancesView {
@@ -91,6 +127,7 @@ export function useBalances(): BalancesView {
     counted: bank.length,
     banks: new Set(bank.map((account) => account.item_id)).size,
     lastUpdate: updates.at(-1) ?? null,
+    bankBrands: uniqueBrands(bank.map((account) => accountBank(account, accounts, items))),
   };
 }
 
@@ -117,6 +154,8 @@ export interface CardView {
   readonly bankName: string;
   // Cor do banco que a Pluggy manda (sem #), quando manda.
   readonly color: string | null;
+  // Banco do cartão (cor e sigla da marca), quando reconhecido.
+  readonly bank: BankBrand | null;
   // Fatura aberta (a próxima, que ainda recebe compras).
   readonly openCents: number;
   readonly openDue: string | null;
@@ -210,6 +249,7 @@ export function useCards(): ReadonlyArray<CardView> {
       // Nome do cartão como o banco manda em accounts.name; o conector (ex.: MeuPluggy) só se faltar.
       bankName: cardName(account.name, item?.connector_name ?? null),
       color: item?.connector_color ?? null,
+      bank: accountBank(account, accounts, items),
       openCents,
       openDue: dates.due,
       openClosing: dates.closing,
@@ -366,11 +406,13 @@ export function groupInvestments(
   }).toSorted((a, b) => b.cents - a.cents);
 }
 
-// Cor do cartão na tela: a cor do banco quando a Pluggy manda, senão o violeta do Prumo.
+// Cor do cartão na tela: a cor do banco (tabela de marcas), senão o violeta do Prumo.
 export function cardColor(card: CardView): string {
-  return card.color === null || card.color === ""
-    ? "var(--violeta)"
-    : `#${card.color.replace("#", "")}`;
+  return card.bank?.color ?? "var(--violeta)";
+}
+
+export function cardInk(card: CardView): string {
+  return card.bank?.ink ?? "var(--branco)";
 }
 
 function cardName(accountName: string | null, connectorName: string | null): string {

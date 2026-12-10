@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { findAmountCents, findWhen, guessCategory, interpret } from "@/lib/core/agent";
 import type { FlowTransaction } from "@/lib/core/flows";
 import { inflowGroup, outflowGroup, summarizeFlows } from "@/lib/core/flows";
+import { bankFromText, bankOfAccount } from "@/lib/core/banks";
 import type { CardTransaction } from "@/lib/core/cards";
 import { billMonthFor, currentBill, upcomingBills } from "@/lib/core/cards";
 import { investmentCategory } from "@/lib/core/investments";
@@ -218,5 +219,21 @@ describe("próximas faturas", () => {
       { month: "2027-02", cents: 1000 },
       { month: "2027-03", cents: 2000 },
     ]);
+  });
+});
+
+describe("bancos", () => {
+  it("reconhece o banco pelo nome", () => {
+    expect(bankFromText("BANCO INTER")?.id).toBe("inter");
+    expect(bankFromText("Itau Uniclass Mult MC Black")?.id).toBe("itau");
+    expect(bankFromText("international")).toBeNull();
+    expect(bankFromText("PLATINUM")).toBeNull();
+  });
+
+  it("dá ao cartão o banco da conta do mesmo item", () => {
+    const card = { name: "PLATINUM", item_id: "i1" };
+    expect(bankOfAccount(card, ["BANCO INTER", "PLATINUM"], "MeuPluggy")?.id).toBe("inter");
+    expect(bankOfAccount(card, ["PLATINUM"], "Nubank")?.id).toBe("nubank");
+    expect(bankOfAccount(card, ["Sib Bank"], "Sandbox Open Finance")).toBeNull();
   });
 });

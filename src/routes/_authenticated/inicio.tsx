@@ -2,11 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
 import { Donut, INFLOW_COLOR, OUTFLOW_COLOR } from "@/components/prumo/charts";
-import { Empty, Label, Money } from "@/components/prumo/ui";
+import { BankBadge, Empty, Label, Money } from "@/components/prumo/ui";
 import { formatCents, formatRatio, formatSignedCents } from "@/lib/core/money";
 import { firstName, personName, useApp } from "@/lib/data/app-context";
 import {
   cardColor,
+  cardInk,
   currentMonth,
   monthName,
   shortDate,
@@ -75,6 +76,15 @@ function Home(): ReactElement {
         <div className="grid grid-cols-2 items-start gap-3">
           <div className="flex flex-col gap-3">
             <Link to="/contas" className={CARD}>
+              {balances.bankBrands.length === 0 ? null : (
+                <div className="flex">
+                  {balances.bankBrands.slice(0, 5).map((brand, index) => (
+                    <span key={brand.id} className={index === 0 ? "" : "-ml-2"}>
+                      <BankBadge bank={brand} name={brand.name} size="xs" ring />
+                    </span>
+                  ))}
+                </div>
+              )}
               <Label>Saldo em contas</Label>
               <Money
                 cents={balances.totalCents}
@@ -171,8 +181,12 @@ function Home(): ReactElement {
               {cards.slice(0, 3).map((card, index) => (
                 <div
                   key={card.account.id}
-                  className="flex h-[26px] items-center justify-between rounded-lg px-2 text-[11px] font-semibold text-white shadow-soft"
-                  style={{ background: cardColor(card), marginTop: index === 0 ? 0 : -4 }}
+                  className="flex h-[26px] items-center justify-between rounded-lg px-2 text-[11px] font-semibold shadow-soft"
+                  style={{
+                    background: cardColor(card),
+                    color: cardInk(card),
+                    marginTop: index === 0 ? 0 : -4,
+                  }}
                 >
                   <span className="truncate">{card.bankName}</span>
                   <span>•••• {card.account.number_last4 ?? ""}</span>

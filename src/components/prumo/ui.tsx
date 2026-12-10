@@ -3,6 +3,8 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { ArrowLeft, Building2, ChartColumn, House, UserRound } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactElement, ReactNode } from "react";
 
+import type { BankBrand } from "@/lib/core/banks";
+import { fallbackShort } from "@/lib/core/banks";
 import { showCents } from "@/lib/core/money";
 import { cn } from "@/lib/utils";
 
@@ -245,5 +247,34 @@ export function Problem({ text }: Readonly<{ text: string }>): ReactElement | nu
     <p role="alert" className="text-sm text-coral">
       {text}
     </p>
+  );
+}
+
+// Bolinha do banco com a cor e a sigla da marca (tabela src/lib/core/banks.ts).
+// Sem banco reconhecido, usa as duas primeiras letras do nome em lilás.
+export function BankBadge({
+  bank,
+  name,
+  size = "md",
+  ring = false,
+}: Readonly<{
+  bank: BankBrand | null;
+  name: string;
+  size?: "xs" | "md";
+  ring?: boolean;
+}>): ReactElement {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "grid shrink-0 place-items-center rounded-full font-bold",
+        size === "xs" ? "size-5 text-[8px]" : "size-10 text-[13px]",
+        ring && "border-2 border-tinta/60",
+        bank === null && "bg-lilas text-tinta",
+      )}
+      style={bank === null ? undefined : { background: bank.color, color: bank.ink }}
+    >
+      {bank === null ? fallbackShort(name) : bank.short}
+    </span>
   );
 }

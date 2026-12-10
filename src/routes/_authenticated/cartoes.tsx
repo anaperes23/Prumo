@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactElement } from "react";
 
-import { Badge, Empty, Glass, Label, Money } from "@/components/prumo/ui";
+import { BankBadge, Badge, Empty, Glass, Label, Money } from "@/components/prumo/ui";
 import type { TransactionRow } from "@/integrations/supabase/types";
 import type { BillStatus, CardTransaction } from "@/lib/core/cards";
 import { upcomingBills } from "@/lib/core/cards";
@@ -10,7 +10,7 @@ import { categoryName } from "@/lib/core/categories";
 import { monthOf, todayInSaoPaulo } from "@/lib/core/dates";
 import { useApp } from "@/lib/data/app-context";
 import type { CardView } from "@/lib/data/views";
-import { cardColor, monthName, shortDate, useCards } from "@/lib/data/views";
+import { cardColor, cardInk, monthName, shortDate, useCards } from "@/lib/data/views";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/cartoes")({
@@ -82,12 +82,8 @@ function Cards(): ReactElement {
                       : "border border-white/30",
                   )}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="grid size-[30px] shrink-0 place-items-center rounded-full text-[11px] font-bold text-white"
-                    style={{ background: cardColor(entry) }}
-                  >
-                    {entry.bankName.slice(0, 2)}
+                  <span className="scale-75">
+                    <BankBadge bank={entry.bank} name={entry.bankName} />
                   </span>
                   <span className="truncate">
                     {entry.bankName} {entry.account.number_last4 ?? ""}
@@ -136,13 +132,14 @@ function CardDetail({
   return (
     <>
       <div
-        className="flex flex-col gap-6 rounded-card p-5 text-white shadow-soft"
+        className="flex flex-col gap-6 rounded-card p-5 shadow-soft"
         style={{
-          background: `linear-gradient(135deg, ${cardColor(card)} 0%, color-mix(in oklab, ${cardColor(card)} 55%, black) 100%)`,
+          background: `linear-gradient(135deg, ${cardColor(card)} 0%, color-mix(in oklab, ${cardColor(card)} 60%, black) 100%)`,
+          color: cardInk(card),
         }}
       >
         <div className="flex justify-between text-sm font-semibold">
-          <span>{card.bankName}</span>
+          <span>{card.bank?.name ?? card.bankName}</span>
           <span>{card.account.brand ?? ""}</span>
         </div>
         <div className="font-display tracking-widest">

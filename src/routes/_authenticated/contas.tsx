@@ -4,13 +4,14 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 
 import { useBankConnect } from "@/components/prumo/bank-connect";
-import { BankDot, Button, Empty, Glass, Label, Money, Problem } from "@/components/prumo/ui";
+import { BankBadge, Button, Empty, Glass, Label, Money, Problem } from "@/components/prumo/ui";
 import type { AccountRow, ItemRow } from "@/integrations/supabase/types";
 import { todayInSaoPaulo } from "@/lib/core/dates";
+import { isAggregator } from "@/lib/core/banks";
 import { accountKindName, consentWarningDays, itemHealth } from "@/lib/core/items";
 import { useApp } from "@/lib/data/app-context";
 import { disconnectItem, refreshItem } from "@/lib/data/banks.functions";
-import { updatedLabel, useBalances } from "@/lib/data/views";
+import { itemBank, updatedLabel, useBalances } from "@/lib/data/views";
 
 export const Route = createFileRoute("/_authenticated/contas")({
   head: () => ({ meta: [{ title: "Contas — Prumo" }] }),
@@ -92,7 +93,11 @@ function ItemCard({ item, accounts, mine, hidden, onRenew }: ItemCardProps): Rea
     consentExpiresAt: item.consent_expires_at,
   });
   const consentDays = consentWarningDays(item.consent_expires_at, todayInSaoPaulo());
-  const name = item.connector_name ?? "Banco";
+  const brand = itemBank(item, accounts);
+  const firstName = accounts.find((account) => account.type === "BANK")?.name ?? null;
+  const name =
+    brand?.name ??
+    (isAggregator(item.connector_name) ? (firstName ?? "Banco") : (item.connector_name ?? "Banco"));
 
   async function refresh(): Promise<void> {
     setBusy(true);
@@ -113,7 +118,7 @@ function ItemCard({ item, accounts, mine, hidden, onRenew }: ItemCardProps): Rea
     return (
       <Glass className="flex flex-col gap-3 border-coral/60">
         <div className="flex items-center gap-3">
-          <BankDot name={name} logo={item.connector_logo} color={item.connector_color} />
+          <BankBadge bank={brand} name={name} />
           <div>
             <div className="text-sm font-semibold">{name}</div>
             <div className="text-xs text-coral">Bloqueado · fora dos totais</div>
@@ -160,7 +165,7 @@ function ItemCard({ item, accounts, mine, hidden, onRenew }: ItemCardProps): Rea
   return (
     <Glass className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
-        <BankDot name={name} logo={item.connector_logo} color={item.connector_color} />
+        <BankBadge bank={brand} name={name} />
         <div className="min-w-0 flex-1">
           <div className="text-sm font-semibold">{name}</div>
           <div
