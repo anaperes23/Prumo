@@ -51,9 +51,14 @@ describe("entradas e saídas", () => {
   it("monta o mês com o que sobrou", () => {
     const flows = summarizeFlows(
       [
-        tx({ accountType: "BANK", amountCents: 800_000, categoryId: "receitas", pluggyCategory: "Salary" }),
+        tx({
+          accountType: "BANK",
+          amountCents: 800_000,
+          categoryId: "receitas",
+          pluggyCategory: "Salary",
+        }),
         tx({ amountCents: 20_000, categoryId: "mercado" }),
-        tx({ amountCents: -5_000, categoryId: "mercado" }),
+        tx({ amountCents: -5000, categoryId: "mercado" }),
         tx({ amountCents: 10_000, categoryId: "alimentacao" }),
         tx({ amountCents: 30_000, categoryId: "compras", installmentNumber: 2 }),
         tx({ accountType: "BANK", amountCents: -100_000, categoryId: "investimentos" }),

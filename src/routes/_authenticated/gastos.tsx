@@ -180,7 +180,9 @@ function Figure({
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       <Label>{label}</Label>
-      <span className={`money truncate font-display text-[15px] font-semibold ${tone}`}>{value}</span>
+      <span className={`money truncate font-display text-[15px] font-semibold ${tone}`}>
+        {value}
+      </span>
     </div>
   );
 }

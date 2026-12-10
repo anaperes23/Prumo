@@ -2,7 +2,7 @@ import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Bell, CircleHelp, Pencil, Tag } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent, ReactElement } from "react";
+import type { ReactElement } from "react";
 
 import { agentName } from "@/components/prumo/app-header";
 import { Initial, Problem } from "@/components/prumo/ui";
@@ -46,8 +46,7 @@ function Conversation(): ReactElement {
     await queryClient.invalidateQueries({ queryKey: ["agent-messages", app.userId] });
   }
 
-  async function send(event: FormEvent): Promise<void> {
-    event.preventDefault();
+  async function send(): Promise<void> {
     const message = text.trim();
     if (message === "" || busy) {
       return;
@@ -67,9 +66,9 @@ function Conversation(): ReactElement {
   async function decide(messageId: string, accept: boolean, always: boolean): Promise<void> {
     setBusy(true);
     setProblem("");
-    const result = await decideAgentProposal({ data: { messageId, accept, always } }).catch(
-      () => ({ ok: false }),
-    );
+    const result = await decideAgentProposal({ data: { messageId, accept, always } }).catch(() => ({
+      ok: false,
+    }));
     if (result.ok) {
       await Promise.all([
         refresh(),
@@ -144,7 +143,8 @@ function Conversation(): ReactElement {
 
       <form
         onSubmit={(event) => {
-          void send(event);
+          event.preventDefault();
+          void send();
         }}
         className="fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-[460px] flex-col gap-2 border-t border-white/10 bg-tinta/95 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-xl"
       >
@@ -184,7 +184,10 @@ function Conversation(): ReactElement {
 function Bubble({
   mine,
   children,
-}: Readonly<{ mine: boolean; children: ReactElement | string | Array<ReactElement | string> }>): ReactElement {
+}: Readonly<{
+  mine: boolean;
+  children: ReactElement | string | Array<ReactElement | string>;
+}>): ReactElement {
   return (
     <div
       className={cn(
@@ -299,7 +302,9 @@ function ProposalCard({
             <div className="truncate text-[13px] font-semibold">{proposal.description}</div>
             <div className="text-xs text-suave">{shortDate(proposal.date)}</div>
           </div>
-          <div className="font-display text-[15px] font-semibold">{money(proposal.amountCents)}</div>
+          <div className="font-display text-[15px] font-semibold">
+            {money(proposal.amountCents)}
+          </div>
         </div>
         <div className="flex items-center gap-1.5 text-xs">
           <span className="rounded-full bg-white/10 px-2.5 py-1 text-suave line-through">

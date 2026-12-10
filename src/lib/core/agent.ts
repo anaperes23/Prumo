@@ -77,7 +77,9 @@ const KEYWORDS: ReadonlyArray<readonly [CategoryId, ReadonlyArray<string>]> = [
 ];
 
 function words(text: string): ReadonlyArray<string> {
-  return plain(text).split(/[^a-z0-9]+/u).filter((word) => word !== "");
+  return plain(text)
+    .split(/[^a-z0-9]+/u)
+    .filter((word) => word !== "");
 }
 
 // Categoria citada no texto: primeiro pelo nome da categoria, depois por palavra-chave.
@@ -99,9 +101,8 @@ export function guessCategory(text: string): CategoryId | null {
 
 // Primeiro valor em reais do texto: "45", "45,90", "R$ 1.200,00", "1200 reais".
 export function findAmountCents(text: string): number | null {
-  const match = /(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?(?!\s*(?:\/|h\b|horas|x\b))/iu.exec(
-    text,
-  );
+  const match =
+    /(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?(?!\s*(?:\/|h\b|horas|x\b))/iu.exec(text);
   if (match === null) {
     return null;
   }
@@ -124,10 +125,12 @@ function nextMonthlyDate(today: string, day: number): string {
 }
 
 // Data pedida no lembrete: "amanhã", "hoje", "dia 10", "todo dia 10", "15/12".
-export function findWhen(
-  text: string,
-  today: string,
-): { readonly date: string; readonly monthlyDay: number | null } {
+export interface ReminderWhen {
+  readonly date: string;
+  readonly monthlyDay: number | null;
+}
+
+export function findWhen(text: string, today: string): ReminderWhen {
   const clean = plain(text);
   const monthly = /todo (?:dia|mes(?: no dia)?) (\d{1,2})/u.exec(clean);
   if (monthly !== null) {
@@ -138,11 +141,20 @@ export function findWhen(
   if (full !== null) {
     const year = full[3] === undefined ? today.slice(0, 4) : full[3].padStart(4, "20");
     const date = `${year}-${(full[2] ?? "1").padStart(2, "0")}-${(full[1] ?? "1").padStart(2, "0")}`;
-    return { date: date < today && full[3] === undefined ? `${String(Number(year) + 1)}${date.slice(4)}` : date, monthlyDay: null };
+    return {
+      date:
+        date < today && full[3] === undefined
+          ? `${String(Number(year) + 1)}${date.slice(4)}`
+          : date,
+      monthlyDay: null,
+    };
   }
   const day = /\bdia (\d{1,2})\b/u.exec(clean);
   if (day !== null) {
-    return { date: nextMonthlyDate(today, Math.min(31, Math.max(1, Number(day[1])))), monthlyDay: null };
+    return {
+      date: nextMonthlyDate(today, Math.min(31, Math.max(1, Number(day[1])))),
+      monthlyDay: null,
+    };
   }
   if (clean.includes("depois de amanha")) {
     return { date: addDays(today, 2), monthlyDay: null };
@@ -160,13 +172,19 @@ const DATE_WORDS =
   /\b(todo (dia|mes)( no dia)?( \d{1,2})?|dia \d{1,2}|\d{1,2}\/\d{1,2}(\/\d{2,4})?|depois de amanha|amanha|hoje|semana que vem|proxima semana)\b/gu;
 
 function tidy(text: string): string {
-  const cleaned = text.replaceAll(/\s+/gu, " ").replace(/^[\s:,.-]+|[\s:,.!?-]+$/gu, "").trim();
+  const cleaned = text
+    .replaceAll(/\s+/gu, " ")
+    .replaceAll(/^[\s:,.-]+|[\s:,.!?-]+$/gu, "")
+    .trim();
   return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
 
 function reminderTitle(original: string): string {
   const clean = plain(original)
-    .replace(/^(me )?(lembra|lembre|lembrar|lembrete|avisa|avise)( me)?( de| do| da| que)?[:\s]*/u, "")
+    .replace(
+      /^(me )?(lembra|lembre|lembrar|lembrete|avisa|avise)( me)?( de| do| da| que)?[:\s]*/u,
+      "",
+    )
     .replaceAll(DATE_WORDS, " ");
   return tidy(clean) === "" ? "Lembrete" : tidy(clean);
 }
@@ -264,9 +282,8 @@ function questionOf(clean: string, original: string): AgentQuestion | null {
     return { kind: "entradas" };
   }
   if (/quanto (eu )?(gastei|gasto|saiu|paguei)|meus gastos|gastos do mes/u.test(clean)) {
-    const target = /(?:com|em|no|na|de) ([a-z0-9 ]+?)(?: (?:este|esse|neste|nesse) mes| no mes)?$/u.exec(
-      clean,
-    );
+    const target =
+      /(?:com|em|no|na|de) ([a-z0-9 ]+?)(?: (?:este|esse|neste|nesse) mes| no mes)?$/u.exec(clean);
     const category = guessCategory(clean);
     if (category !== null) {
       return { kind: "gasto_categoria", categoryId: category };

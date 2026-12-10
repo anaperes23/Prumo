@@ -1,6 +1,14 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowDownLeft, ArrowUpRight, Bell, Check, CreditCard, Search, TrendingUp } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Bell,
+  Check,
+  CreditCard,
+  Search,
+  TrendingUp,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
 import { z } from "zod";
@@ -79,10 +87,7 @@ function dayTitle(date: string, today: string): string {
 }
 
 function plain(text: string): string {
-  return text
-    .normalize("NFD")
-    .replaceAll(/[̀-ͯ]/gu, "")
-    .toLowerCase();
+  return text.normalize("NFD").replaceAll(/[̀-ͯ]/gu, "").toLowerCase();
 }
 
 const ICONS = {
@@ -233,41 +238,44 @@ function Activities(): ReactElement {
       ) : null}
       {days.map((day) => (
         <section key={day} className="flex flex-col gap-1.5">
-          <h2 className="px-1 pt-2 font-display text-[15px] font-semibold">{dayTitle(day, today)}</h2>
+          <h2 className="px-1 pt-2 font-display text-[15px] font-semibold">
+            {dayTitle(day, today)}
+          </h2>
           <Glass className="flex flex-col px-3.5 py-0.5">
-            {shown
-              .filter((activity) => activity.tx.local_date === day)
-              .map((activity) => {
-                const Icon = ICONS[activity.kind];
-                return (
-                  <div
-                    key={activity.tx.id}
-                    className="flex items-center gap-3 border-b border-white/10 py-3 last:border-b-0"
-                  >
-                    <span className="grid size-[42px] shrink-0 place-items-center rounded-full bg-white/10">
-                      <Icon className="size-[18px]" />
-                    </span>
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <div className="truncate text-sm font-semibold">
-                        {activity.tx.merchant_name ?? activity.tx.description}
-                      </div>
-                      <div className="truncate text-xs text-suave">
-                        {categoryName(activity.tx.category_id)} · {activity.bank}
-                      </div>
+            {shown.flatMap((activity) => {
+              if (activity.tx.local_date !== day) {
+                return [];
+              }
+              const Icon = ICONS[activity.kind];
+              return (
+                <div
+                  key={activity.tx.id}
+                  className="flex items-center gap-3 border-b border-white/10 py-3 last:border-b-0"
+                >
+                  <span className="grid size-[42px] shrink-0 place-items-center rounded-full bg-white/10">
+                    <Icon className="size-[18px]" />
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <div className="truncate text-sm font-semibold">
+                      {activity.tx.merchant_name ?? activity.tx.description}
                     </div>
-                    <div
-                      className={cn(
-                        "font-display text-sm font-semibold whitespace-nowrap",
-                        activity.cents >= 0 ? "text-lima" : "text-coral",
-                      )}
-                    >
-                      {app.hidden
-                        ? "R$ •••"
-                        : `${activity.cents >= 0 ? "+" : "−"}${formatCents(Math.abs(activity.cents))}`}
+                    <div className="truncate text-xs text-suave">
+                      {categoryName(activity.tx.category_id)} · {activity.bank}
                     </div>
                   </div>
-                );
-              })}
+                  <div
+                    className={cn(
+                      "font-display text-sm font-semibold whitespace-nowrap",
+                      activity.cents >= 0 ? "text-lima" : "text-coral",
+                    )}
+                  >
+                    {app.hidden
+                      ? "R$ •••"
+                      : `${activity.cents >= 0 ? "+" : "−"}${formatCents(Math.abs(activity.cents))}`}
+                  </div>
+                </div>
+              );
+            })}
           </Glass>
         </section>
       ))}

@@ -1,10 +1,11 @@
 // Conversa com o agente (Nick ou Julia) dentro do app. O texto vira um pedido (src/lib/core/agent.ts);
 // o que muda dados (anotar, lembrar, categorizar) fica como proposta até a pessoa confirmar.
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { Json } from "@/integrations/supabase/types";
+import type { Database, Json } from "@/integrations/supabase/types";
 import type { AgentIntent, AgentQuestion } from "@/lib/core/agent";
 import { interpret } from "@/lib/core/agent";
 import { categoryName } from "@/lib/core/categories";
@@ -14,12 +15,12 @@ import { formatCents } from "@/lib/core/money";
 
 const sendSchema = z.object({ text: z.string().trim().min(1).max(500) });
 const decideSchema = z.object({
-  messageId: z.string().uuid(),
+  messageId: z.uuid(),
   accept: z.boolean(),
   always: z.boolean().optional(),
 });
 
-type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
+type Admin = SupabaseClient<Database>;
 
 // Proposta guardada em agent_messages.tool_calls (sempre um objeto com `action` e `status`).
 export type AgentProposal =
@@ -87,7 +88,7 @@ function toJson(proposal: AgentProposal): Json {
 }
 
 const HELP =
-  "Posso anotar um gasto (\"gastei 45 no mercado\"), mudar a categoria de uma compra (\"muda a compra da Amazon para lazer\"), criar um lembrete (\"me lembra do aluguel todo dia 10\") ou responder sobre seu dinheiro (\"quanto gastei com mercado este mês?\", \"posso gastar 300?\").";
+  'Posso anotar um gasto ("gastei 45 no mercado"), mudar a categoria de uma compra ("muda a compra da Amazon para lazer"), criar um lembrete ("me lembra do aluguel todo dia 10") ou responder sobre seu dinheiro ("quanto gastei com mercado este mês?", "posso gastar 300?").';
 
 interface Reply {
   readonly content: string;
@@ -277,6 +278,8 @@ async function reply(
     }
     case "pergunta":
       return { content: await answer(admin, userId, intent.question, today), proposal: null };
+    case "ajuda":
+      return { content: HELP, proposal: null };
     default:
       return { content: HELP, proposal: null };
   }
@@ -410,7 +413,13 @@ export const decideAgentProposal = createServerFn({ method: "POST" })
     let status: AgentProposal["status"] = "descartada";
     if (data.accept) {
       try {
-        text = await apply(supabaseAdmin, context.userId, message.id, proposal, data.always === true);
+        text = await apply(
+          supabaseAdmin,
+          context.userId,
+          message.id,
+          proposal,
+          data.always === true,
+        );
         status = "feita";
       } catch {
         return { ok: false };

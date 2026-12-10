@@ -18,12 +18,7 @@ export interface FlowTransaction {
 }
 
 export type OutflowGroupId =
-  | "mes"
-  | "passadas"
-  | "emprestimos"
-  | "encargos"
-  | "aportes"
-  | "transferencias";
+  "mes" | "passadas" | "emprestimos" | "encargos" | "aportes" | "transferencias";
 
 export type InflowGroupId = "salario" | "pix" | "rendimentos" | "reembolsos" | "outras";
 
@@ -159,9 +154,7 @@ function totals<Id extends string>(
   const all = Array.from(sums.values()).reduce((sum, cents) => sum + Math.max(0, cents), 0);
   return order.flatMap((group) => {
     const cents = sums.get(group.id) ?? 0;
-    return cents > 0
-      ? [{ ...group, cents, share: all === 0 ? 0 : cents / all }]
-      : [];
+    return cents > 0 ? [{ ...group, cents, share: all === 0 ? 0 : cents / all }] : [];
   });
 }
 

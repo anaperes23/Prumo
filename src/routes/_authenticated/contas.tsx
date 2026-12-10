@@ -4,7 +4,6 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 
 import { useBankConnect } from "@/components/prumo/bank-connect";
-import { ScopeSwitcher } from "@/components/prumo/scope-switcher";
 import { BankDot, Button, Empty, Glass, Label, Money, Problem } from "@/components/prumo/ui";
 import type { AccountRow, ItemRow } from "@/integrations/supabase/types";
 import { todayInSaoPaulo } from "@/lib/core/dates";
@@ -24,11 +23,8 @@ function Accounts(): ReactElement {
   const connect = useBankConnect();
 
   return (
-    <div className="flex flex-col gap-4 px-4 pt-5">
-      <div className="flex items-center justify-between gap-2 px-1">
-        <h1 className="font-display text-[1.75rem] font-semibold">Contas</h1>
-        <ScopeSwitcher />
-      </div>
+    <div className="flex flex-col gap-4 px-4">
+      <h1 className="px-1 font-display text-[1.5rem] font-semibold">Saldo em contas</h1>
       <Glass className="flex flex-col gap-1">
         <Label>Saldo em contas</Label>
         <Money

@@ -93,13 +93,7 @@ interface Node {
   readonly h: number;
 }
 
-function ribbon(
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-  h: number,
-): string {
+function ribbon(x1: number, y1: number, x2: number, y2: number, h: number): string {
   const mid = (x1 + x2) / 2;
   return `M${String(x1)},${y1.toFixed(1)}C${String(mid)},${y1.toFixed(1)} ${String(mid)},${y2.toFixed(1)} ${String(x2)},${y2.toFixed(1)}L${String(x2)},${(y2 + h).toFixed(1)}C${String(mid)},${(y2 + h).toFixed(1)} ${String(mid)},${(y1 + h).toFixed(1)} ${String(x1)},${(y1 + h).toFixed(1)}Z`;
 }
@@ -230,12 +224,35 @@ export function CashFlow({
         {links.map((link) => (
           <path key={`r-${link.key}`} d={link.path} fill={link.color} fillOpacity={0.3} />
         ))}
-        <rect x={COLUMN[0]} y={sourceNode.y} width={BAR} height={sourceNode.h} rx={2} fill={sourceNode.color} />
+        <rect
+          x={COLUMN[0]}
+          y={sourceNode.y}
+          width={BAR}
+          height={sourceNode.h}
+          rx={2}
+          fill={sourceNode.color}
+        />
         {middleNodes.map((node) => (
-          <rect key={`m-${node.key}`} x={COLUMN[1]} y={node.y} width={BAR} height={node.h} rx={2} fill={node.color} />
+          <rect
+            key={`m-${node.key}`}
+            x={COLUMN[1]}
+            y={node.y}
+            width={BAR}
+            height={node.h}
+            rx={2}
+            fill={node.color}
+          />
         ))}
         {rightNodes.map((node) => (
-          <rect key={`c-${node.key}`} x={COLUMN[2]} y={node.y} width={BAR} height={node.h} rx={2} fill={node.color} />
+          <rect
+            key={`c-${node.key}`}
+            x={COLUMN[2]}
+            y={node.y}
+            width={BAR}
+            height={node.h}
+            rx={2}
+            fill={node.color}
+          />
         ))}
         <g className="[paint-order:stroke] [stroke:var(--tinta)] [stroke-opacity:0.55] [stroke-width:3px]">
           {label(sourceNode, COLUMN[0] + 16)}

@@ -2,15 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactElement } from "react";
 
-import { ScopeSwitcher } from "@/components/prumo/scope-switcher";
-import { Badge, Empty, Glass, Label, Money, TopTabs } from "@/components/prumo/ui";
+import { Badge, Empty, Glass, Label, Money } from "@/components/prumo/ui";
 import type { BillStatus } from "@/lib/core/cards";
 import { futureInstallments } from "@/lib/core/cards";
 import { categoryName } from "@/lib/core/categories";
 import { monthOf, todayInSaoPaulo } from "@/lib/core/dates";
 import { useApp } from "@/lib/data/app-context";
 import type { CardView } from "@/lib/data/views";
-import { monthName, shortDate, useCards } from "@/lib/data/views";
+import { cardColor, monthName, shortDate, useCards } from "@/lib/data/views";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/cartoes")({
@@ -30,13 +29,13 @@ function Cards(): ReactElement {
   const cards = useCards();
   const [index, setIndex] = useState(0);
   const card = cards[Math.min(index, cards.length - 1)];
+  const total = cards.reduce((sum, entry) => sum + Math.max(0, entry.openCents), 0);
+  const next = cards
+    .filter((entry) => entry.due !== null)
+    .toSorted((x, y) => (x.due ?? "").localeCompare(y.due ?? ""))[0];
 
   return (
-    <div className="flex flex-col gap-4 px-4 pt-5">
-      <div className="flex items-center justify-end">
-        <ScopeSwitcher />
-      </div>
-      <TopTabs />
+    <div className="flex flex-col gap-4 px-4">
       {card === undefined ? (
         <Empty
           title="Nenhum cartão"
@@ -44,10 +43,26 @@ function Cards(): ReactElement {
         />
       ) : (
         <>
+          <Glass className="flex items-center justify-between gap-3">
+            <div className="flex flex-col gap-0.5">
+              <Label>
+                Total em faturas · {cards.length} {cards.length === 1 ? "cartão" : "cartões"}
+              </Label>
+              <Money cents={total} hidden={app.hidden} className="text-[22px] font-semibold" />
+            </div>
+            {next === undefined ? null : (
+              <div className="text-right text-xs text-suave">
+                Próximo vencimento
+                <div className="font-semibold text-foreground">
+                  {shortDate(next.due)} · {next.bankName}
+                </div>
+              </div>
+            )}
+          </Glass>
           {cards.length > 1 ? (
             <div
               role="tablist"
-              aria-label="Cartões"
+              aria-label="Escolher cartão"
               className="no-scrollbar flex gap-2 overflow-x-auto"
             >
               {cards.map((entry, position) => (
@@ -60,23 +75,42 @@ function Cards(): ReactElement {
                     setIndex(position);
                   }}
                   className={cn(
-                    "shrink-0 cursor-pointer rounded-full px-4 py-2 text-sm",
-                    position === index ? "bg-lima text-tinta" : "glass",
+                    "flex h-11 min-w-0 flex-1 shrink-0 cursor-pointer items-center gap-2 rounded-full pr-3 pl-1.5 text-[13px] font-semibold",
+                    position === index
+                      ? "border-2 border-lima bg-lima/10"
+                      : "border border-white/30",
                   )}
                 >
-                  {entry.bankName} {entry.account.number_last4 ?? ""}
+                  <span
+                    aria-hidden="true"
+                    className="grid size-[30px] shrink-0 place-items-center rounded-full text-[11px] font-bold text-white"
+                    style={{ background: cardColor(entry) }}
+                  >
+                    {entry.bankName.slice(0, 2)}
+                  </span>
+                  <span className="truncate">
+                    {entry.bankName} {entry.account.number_last4 ?? ""}
+                  </span>
                 </button>
               ))}
             </div>
           ) : null}
-          <CardDetail card={card} hidden={app.hidden} />
+          <CardDetail
+            card={card}
+            hidden={app.hidden}
+            position={`${String(Math.min(index, cards.length - 1) + 1)} de ${String(cards.length)} ${cards.length === 1 ? "cartão" : "cartões"}`}
+          />
         </>
       )}
     </div>
   );
 }
 
-function CardDetail({ card, hidden }: Readonly<{ card: CardView; hidden: boolean }>): ReactElement {
+function CardDetail({
+  card,
+  hidden,
+  position,
+}: Readonly<{ card: CardView; hidden: boolean; position: string }>): ReactElement {
   const month = monthOf(todayInSaoPaulo());
   const future = futureInstallments(
     card.recent.map((tx) => ({
@@ -93,7 +127,12 @@ function CardDetail({ card, hidden }: Readonly<{ card: CardView; hidden: boolean
   );
   return (
     <>
-      <div className="flex flex-col gap-6 rounded-card bg-gradient-to-br from-violeta to-lilas/70 p-5 shadow-soft">
+      <div
+        className="flex flex-col gap-6 rounded-card p-5 text-white shadow-soft"
+        style={{
+          background: `linear-gradient(135deg, ${cardColor(card)} 0%, color-mix(in oklab, ${cardColor(card)} 55%, black) 100%)`,
+        }}
+      >
         <div className="flex justify-between text-sm font-semibold">
           <span>{card.bankName}</span>
           <span>{card.account.brand ?? ""}</span>
@@ -102,7 +141,7 @@ function CardDetail({ card, hidden }: Readonly<{ card: CardView; hidden: boolean
           ●●●● ●●●● ●●●● {card.account.number_last4 ?? "••••"}
         </div>
         <div className="text-xs text-claro">
-          {card.account.owner_name ?? card.account.name ?? ""}
+          {card.account.owner_name ?? card.account.name ?? ""} · {position}
         </div>
       </div>
 

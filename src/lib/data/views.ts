@@ -11,12 +11,15 @@ import type {
 import type { Bill, BillStatus, CardTransaction, LimitUsage } from "@/lib/core/cards";
 import { billStatus, limitUsage, nextDates, openBillCents } from "@/lib/core/cards";
 import { addDays, monthOf, todayInSaoPaulo } from "@/lib/core/dates";
-import type { DailyPoint, PeriodChange, Period } from "@/lib/core/investments";
-import { changeForPeriod } from "@/lib/core/investments";
 import type { MonthFlows } from "@/lib/core/flows";
 import { summarizeFlows, toFlowTransaction } from "@/lib/core/flows";
-import type { InvestmentCategoryId } from "@/lib/core/investments";
-import { INVESTMENT_CATEGORIES, investmentCategory } from "@/lib/core/investments";
+import type {
+  DailyPoint,
+  InvestmentCategoryId,
+  PeriodChange,
+  Period,
+} from "@/lib/core/investments";
+import { changeForPeriod, INVESTMENT_CATEGORIES, investmentCategory } from "@/lib/core/investments";
 import { countsInTotals } from "@/lib/core/items";
 import type { MonthSummary } from "@/lib/core/spending";
 import { summarizeMonth } from "@/lib/core/spending";
@@ -335,5 +338,7 @@ export function groupInvestments(
 
 // Cor do cartão na tela: a cor do banco quando a Pluggy manda, senão o violeta do Prumo.
 export function cardColor(card: CardView): string {
-  return card.color === null || card.color === "" ? "var(--violeta)" : `#${card.color.replace("#", "")}`;
+  return card.color === null || card.color === ""
+    ? "var(--violeta)"
+    : `#${card.color.replace("#", "")}`;
 }

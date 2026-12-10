@@ -145,12 +145,7 @@ export function investmentTypeName(type: string | null): string {
 }
 
 export type InvestmentCategoryId =
-  | "renda_fixa"
-  | "tesouro"
-  | "fundos"
-  | "renda_variavel"
-  | "previdencia"
-  | "outros";
+  "renda_fixa" | "tesouro" | "fundos" | "renda_variavel" | "previdencia" | "outros";
 
 export const INVESTMENT_CATEGORIES: ReadonlyArray<{
   readonly id: InvestmentCategoryId;
