@@ -73,6 +73,10 @@ function kindOf(tx: TransactionRow, types: ReadonlyMap<string, string>): Activit
   if (inflowGroup(flow) !== null) {
     return "entrada";
   }
+  // Compra no cartão aparece como saída na lista, no dia da compra.
+  if (flow.accountType === "CREDIT" && tx.amount_cents > 0) {
+    return "saida";
+  }
   return outflowGroup(flow) === null ? null : "saida";
 }
 
@@ -147,7 +151,7 @@ function Activities(): ReactElement {
       kind === "entrada"
         ? tx.amount_cents
         : kind === "saida"
-          ? -outflowCents(flow)
+          ? -(flow.accountType === "CREDIT" ? tx.amount_cents : outflowCents(flow))
           : flow.accountType === "BANK"
             ? tx.amount_cents
             : -Math.abs(tx.amount_cents);

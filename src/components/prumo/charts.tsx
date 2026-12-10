@@ -6,7 +6,7 @@ import { formatCents } from "@/lib/core/money";
 
 export const OUTFLOW_COLOR: Readonly<Record<OutflowGroupId, string>> = {
   mes: "var(--lima)",
-  passadas: "var(--azul)",
+  faturas: "var(--azul)",
   emprestimos: "var(--cat-5)",
   encargos: "var(--branco)",
   aportes: "var(--lavanda)",

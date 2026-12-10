@@ -1,4 +1,6 @@
-// Entradas e saídas do mês: de onde o dinheiro veio e para onde foi, a partir das transações.
+// Entradas e saídas do mês: dinheiro que entrou e saiu das contas correntes (regime de caixa).
+// Compra no cartão não é saída no dia da compra: sai da conta quando a fatura é paga, e aparece
+// aqui como "Faturas de cartão". Assim nada conta duas vezes.
 // Convenção do banco: conta (BANK) entrada > 0 e saída < 0; cartão (CREDIT) compra > 0, estorno < 0.
 import type { CategoryId } from "@/lib/core/categories";
 import { categoryName, countsAsSpending, isCategoryId } from "@/lib/core/categories";
@@ -18,7 +20,7 @@ export interface FlowTransaction {
 }
 
 export type OutflowGroupId =
-  "mes" | "passadas" | "emprestimos" | "encargos" | "aportes" | "transferencias";
+  "faturas" | "mes" | "emprestimos" | "encargos" | "aportes" | "transferencias";
 
 export type InflowGroupId = "salario" | "pix" | "rendimentos" | "reembolsos" | "outras";
 
@@ -54,8 +56,8 @@ export const OUTFLOW_GROUPS: ReadonlyArray<{
   readonly name: string;
   readonly note: string;
 }> = [
-  { id: "mes", name: "Gastos do mês", note: "Fatura e conta, por categoria" },
-  { id: "passadas", name: "Compras passadas", note: "Parcelas de compras de outros meses" },
+  { id: "faturas", name: "Faturas de cartão", note: "Pagamentos de fatura feitos da conta" },
+  { id: "mes", name: "Gastos na conta", note: "Débitos, Pix, boletos e contas, por categoria" },
   { id: "emprestimos", name: "Empréstimos", note: "Parcelas de crédito e financiamento" },
   { id: "encargos", name: "Encargos", note: "IOF, juros, tarifas e impostos" },
   { id: "aportes", name: "Aportes", note: "Dinheiro que foi para investimentos" },
@@ -78,35 +80,28 @@ function plain(text: string | null): string {
   return (text ?? "").toLowerCase().trim();
 }
 
-// Quanto da transação é saída (centavos > 0), ou 0 quando ela não sai do bolso.
+// Quanto saiu da conta (centavos > 0), ou 0 quando não saiu. Cartão nunca conta aqui.
 export function outflowCents(tx: FlowTransaction): number {
   if (tx.accountType === "CREDIT") {
-    return tx.amountCents;
+    return 0;
   }
   return tx.amountCents < 0 ? -tx.amountCents : 0;
 }
 
-// Fora das entradas e saídas: transferência entre contas da própria pessoa e pagamento de fatura
-// (a compra já contou no cartão). Lançamento pendente conta: no cartão, a compra do mês fica
-// pendente até a fatura fechar.
+// Fora das entradas e saídas: transferência entre contas da própria pessoa.
 function ignored(tx: FlowTransaction): boolean {
-  return (
-    tx.isInternalTransfer ||
-    tx.isCardPayment ||
-    tx.categoryId === "pagamento_fatura" ||
-    plain(tx.pluggyCategory) === "same person transfer"
-  );
+  return tx.isInternalTransfer || plain(tx.pluggyCategory) === "same person transfer";
 }
 
 // Grupo de saída de uma transação; null quando ela não é saída (entrada, pagamento de fatura…).
 export function outflowGroup(tx: FlowTransaction): OutflowGroupId | null {
-  if (ignored(tx)) {
-    return null;
-  }
-  if (tx.accountType === "BANK" && tx.amountCents >= 0 && !tx.isManual) {
+  // Só o que sai da conta corrente (ou anotado à mão); o cartão entra pelo pagamento da fatura.
+  if (ignored(tx) || tx.accountType === "CREDIT" || tx.amountCents >= 0) {
     return null;
   }
   switch (tx.categoryId) {
+    case "pagamento_fatura":
+      return "faturas";
     case "investimentos":
       return "aportes";
     case "emprestimos":
@@ -120,15 +115,17 @@ export function outflowGroup(tx: FlowTransaction): OutflowGroupId | null {
     default:
       break;
   }
-  if (tx.accountType === "CREDIT" && tx.installmentNumber !== null && tx.installmentNumber > 1) {
-    return "passadas";
-  }
   return "mes";
 }
 
 // Grupo de entrada: só dinheiro que entrou em conta corrente (não conta estorno de cartão).
 export function inflowGroup(tx: FlowTransaction): InflowGroupId | null {
-  if (ignored(tx) || tx.accountType !== "BANK" || tx.amountCents <= 0) {
+  if (
+    ignored(tx) ||
+    tx.accountType !== "BANK" ||
+    tx.amountCents <= 0 ||
+    tx.categoryId === "pagamento_fatura"
+  ) {
     return null;
   }
   const pluggy = plain(tx.pluggyCategory);

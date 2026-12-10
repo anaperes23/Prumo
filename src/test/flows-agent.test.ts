@@ -28,17 +28,19 @@ function tx(partial: Partial<FlowTransaction>): FlowTransaction {
 
 describe("entradas e saídas", () => {
   it("separa as saídas por tipo", () => {
-    expect(outflowGroup(tx({}))).toBe("mes");
-    expect(outflowGroup(tx({ installmentNumber: 3 }))).toBe("passadas");
-    expect(outflowGroup(tx({ installmentNumber: 1 }))).toBe("mes");
-    expect(outflowGroup(tx({ categoryId: "emprestimos" }))).toBe("emprestimos");
-    expect(outflowGroup(tx({ categoryId: "impostos" }))).toBe("encargos");
+    const bank = { accountType: "BANK" as const, amountCents: -1000 };
+    // Compra no cartão não é saída da conta: entra quando a fatura é paga.
+    expect(outflowGroup(tx({}))).toBeNull();
+    expect(outflowGroup(tx({ ...bank }))).toBe("mes");
+    expect(outflowGroup(tx({ ...bank, categoryId: "pagamento_fatura" }))).toBe("faturas");
+    expect(outflowGroup(tx({ ...bank, categoryId: "emprestimos" }))).toBe("emprestimos");
+    expect(outflowGroup(tx({ ...bank, categoryId: "impostos" }))).toBe("encargos");
     expect(
       outflowGroup(tx({ accountType: "BANK", amountCents: -5000, categoryId: "investimentos" })),
     ).toBe("aportes");
-    expect(outflowGroup(tx({ categoryId: "pagamento_fatura" }))).toBeNull();
+
     expect(outflowGroup(tx({ accountType: "BANK", amountCents: 5000 }))).toBeNull();
-    expect(outflowGroup(tx({ isInternalTransfer: true }))).toBeNull();
+    expect(outflowGroup(tx({ ...bank, isInternalTransfer: true }))).toBeNull();
   });
 
   it("separa as entradas da conta corrente", () => {
@@ -63,18 +65,18 @@ describe("entradas e saídas", () => {
           pluggyCategory: "Salary",
         }),
         tx({ amountCents: 20_000, categoryId: "mercado" }),
-        tx({ amountCents: -5000, categoryId: "mercado" }),
-        tx({ amountCents: 10_000, categoryId: "alimentacao" }),
-        tx({ amountCents: 30_000, categoryId: "compras", installmentNumber: 2 }),
+        tx({ accountType: "BANK", amountCents: -15_000, categoryId: "mercado" }),
+        tx({ accountType: "BANK", amountCents: -10_000, categoryId: "alimentacao" }),
+        tx({ accountType: "BANK", amountCents: -30_000, categoryId: "pagamento_fatura" }),
         tx({ accountType: "BANK", amountCents: -100_000, categoryId: "investimentos" }),
-        tx({ localDate: "2026-11-30", amountCents: 99_999 }),
+        tx({ accountType: "BANK", localDate: "2026-11-30", amountCents: -99_999 }),
       ],
       "2026-12",
     );
     expect(flows.inCents).toBe(800_000);
     expect(flows.outCents).toBe(155_000);
     expect(flows.leftCents).toBe(645_000);
-    expect(flows.outflows.map((group) => group.id)).toEqual(["mes", "passadas", "aportes"]);
+    expect(flows.outflows.map((group) => group.id)).toEqual(["faturas", "mes", "aportes"]);
     expect(flows.monthCategories.map((category) => [category.id, category.cents])).toEqual([
       ["mercado", 15_000],
       ["alimentacao", 10_000],
@@ -241,11 +243,12 @@ describe("bancos", () => {
 });
 
 describe("saídas do mês com dados reais", () => {
-  it("conta compra pendente do cartão e deixa de fora parcela futura e transferência entre contas", () => {
+  it("conta débito pendente e deixa de fora data futura e transferência entre contas", () => {
     const flows = summarizeFlows(
       [
-        tx({ amountCents: 5000, status: "PENDING", localDate: "2026-12-06" }),
-        tx({ amountCents: 9000, status: "PENDING", localDate: "2026-12-31", installmentNumber: 3 }),
+        tx({ accountType: "BANK", amountCents: -5000, status: "PENDING", localDate: "2026-12-06" }),
+        tx({ accountType: "BANK", amountCents: -9000, localDate: "2026-12-31" }),
+        tx({ amountCents: 7000, status: "PENDING", localDate: "2026-12-06" }),
         tx({
           accountType: "BANK",
           amountCents: -70_000,

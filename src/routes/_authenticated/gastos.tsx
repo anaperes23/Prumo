@@ -111,8 +111,9 @@ function Spending(): ReactElement {
           </div>
         ))}
         <p className="pt-2 text-xs text-suave">
-          Contas e cartões dos bancos conectados. Transferências entre suas contas e pagamento de
-          fatura ficam fora do total.
+          Dinheiro que saiu das suas contas correntes, inclusive o pagamento das faturas. As compras
+          no cartão estão em Cartões e entram aqui quando a fatura é paga. Transferências entre suas
+          contas ficam fora.
         </p>
       </Glass>
 
