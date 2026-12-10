@@ -1,5 +1,6 @@
 // Bancos e instituições do Open Finance no Brasil: cor da marca, sigla e como reconhecer cada um.
-// As cores são as cores principais públicas de cada marca; `ink` é a cor do texto em cima dela.
+// As cores são as cores públicas de cada marca; `ink` é a cor do texto em cima dela.
+// Itaú usa o azul do logo: o laranja ficaria igual ao do Inter, lado a lado nos cartões.
 export interface BankBrand {
   readonly id: string;
   readonly name: string;
@@ -29,8 +30,8 @@ export const BANKS: ReadonlyArray<BankBrand> = [
     id: "itau",
     name: "Itaú",
     short: "It",
-    color: "#EC7000",
-    ink: DARK,
+    color: "#003A8C",
+    ink: "#FF8A1F",
     code: "341",
     match: ["itau", "uniclass", "personnalite", "iti "],
   },

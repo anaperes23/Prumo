@@ -9,7 +9,7 @@ import type {
   TransactionRow,
 } from "@/integrations/supabase/types";
 import type { BankBrand } from "@/lib/core/banks";
-import { bankOfAccount } from "@/lib/core/banks";
+import { bankFromText, bankOfAccount } from "@/lib/core/banks";
 import type { Bill, BillStatus, CardTransaction, LimitUsage } from "@/lib/core/cards";
 import { billStatus, currentBill, limitUsage, nextDates, openBillCents } from "@/lib/core/cards";
 import { addDays, monthOf, todayInSaoPaulo } from "@/lib/core/dates";
@@ -77,7 +77,9 @@ export function accountBank(
     .toSorted((a, b) => (a.type === "BANK" ? 0 : 1) - (b.type === "BANK" ? 0 : 1))
     .map((other) => other.name);
   const item = items.find((entry) => entry.id === account.item_id);
-  return bankOfAccount(account, same, item?.connector_name ?? null);
+  // Cartão com marca própria no nome (ex.: Magalu) fica com a cor dele; senão, a do banco.
+  const own = account.type === "CREDIT" ? bankFromText(account.name) : null;
+  return own ?? bankOfAccount(account, same, item?.connector_name ?? null);
 }
 
 // Banco de um item conectado (todas as contas de um item são do mesmo banco).
