@@ -8,6 +8,7 @@ import {
   categoryFor,
   linkedLines,
   movementDay,
+  productKind,
 } from "@/lib/finance/pluggy";
 import { cleanFacts } from "@/lib/finance/statements";
 
@@ -17,6 +18,7 @@ function account(patch: Partial<LinkedAccount>): LinkedAccount {
   return {
     id: "a1",
     type: "BANK",
+    subtype: null,
     name: "Conta Corrente",
     marketingName: null,
     number: "0001/12345-6",
@@ -45,6 +47,8 @@ describe("banco conectado", () => {
     expect(accountKind("BANK")).toBe("conta");
     expect(accountKind("CREDIT")).toBe("fatura");
     expect(accountKind("INVESTMENT")).toBeNull();
+    expect(productKind("BANK", "SAVINGS_ACCOUNT")).toBe("conta");
+    expect(productKind("CREDIT", "CREDIT_CARD")).toBe("fatura");
   });
 
   it("da conta vem o saldo de hoje; do cartão vêm a fatura, o vencimento e o limite", () => {

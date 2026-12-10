@@ -138,6 +138,9 @@ export function BankLink({
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: statementEntriesOptions(userId).queryKey }),
         queryClient.invalidateQueries({ queryKey: statementUploadsOptions(userId).queryKey }),
+        queryClient.invalidateQueries({ queryKey: ["accounts", userId] }),
+        queryClient.invalidateQueries({ queryKey: ["transactions", userId] }),
+        queryClient.invalidateQueries({ queryKey: ["investments", userId] }),
       ]);
       toast.success(
         result.entries === 1

@@ -36,6 +36,7 @@ import type { Transaction } from "@/lib/finance/transactions";
 import { toIsoDate } from "@/lib/format";
 import type { FeatureFlags } from "@/lib/shortcuts";
 import { useAccounts, useTransactions } from "@/hooks/use-accounts";
+import { liveFinance } from "@/lib/finance/live";
 
 const signedInRoute = getRouteApi("/_authenticated");
 
@@ -49,6 +50,7 @@ export function useAccount(): Account {
   return { userId, email };
 }
 
+// The switches the management panel controls, refreshed whenever the app comes back to the front.
 export function useFeatures(): FeatureFlags {
   const { data } = useSuspenseQuery(featureFlagsOptions());
   return data;
@@ -56,12 +58,15 @@ export function useFeatures(): FeatureFlags {
 
 export interface Finance {
   readonly today: Date;
+  // The banks of the files the person sent; nothing else is ever connected.
   readonly codes: ReadonlyArray<string>;
   readonly banks: ReadonlyArray<ConnectedBank>;
   readonly entries: ReadonlyArray<Transaction>;
   readonly cards: ReadonlyArray<CardSummary>;
 }
 
+// Every number of the account, read only from the statements and invoices the person sent and
+// from what they asked the assistant to write down.
 export function useFinance(): Finance {
   const { userId } = useAccount();
   const { data: uploads } = useSuspenseQuery(statementUploadsOptions(userId));
@@ -91,35 +96,35 @@ export function useFinance(): Finance {
         uploads.some((upload) => upload.kind === "fatura"),
       ),
     );
-    const extraBanks = newAccounts.map((a) => ({
-      code: a.id,
-      name: a.name ?? (a.type.includes("CREDIT") ? "Cartão" : "Conta"),
-      balance: (a.balance_cents ?? 0) / 100,
-      hasAccount: !a.type.includes("CREDIT"),
-      hasCard: a.type.includes("CREDIT"),
-      card: a.type.includes("CREDIT") ? { name: a.name, lastDigits: a.number?.slice(-4) ?? null, limit: (a.credit_limit_cents ?? 0) / 100, dueDate: a.due_date } : null,
-    }));
-    const newCards = newAccounts.filter((a) => a.type.includes("CREDIT")).map((a) => ({
-      bank: { code: a.id, name: a.name ?? "Cartão", balance: 0, hasAccount: false, hasCard: true, card: null },
-      name: a.name ?? "Cartão",
-      lastDigits: a.number?.slice(-4) ?? null,
-      limit: (a.credit_limit_cents ?? 0) / 100,
-      used: Math.abs(a.balance_cents ?? 0) / 100,
-      available: ((a.credit_limit_cents ?? 0) - Math.abs(a.balance_cents ?? 0)) / 100,
-      invoice: Math.abs(a.balance_cents ?? 0) / 100,
-      dueDate: a.due_date,
-      open: true,
-    }));
+    if (newAccounts.length > 0) {
+      const live = liveFinance(newAccounts, newTransactions, today);
+      const combined = markRecurring(
+        withoutPaidInvoices(
+          [...live.entries, ...notedSpending(notes, todayIso)],
+          live.cards.length > 0,
+        ),
+      );
+      return {
+        today,
+        codes: live.banks.map((bank) => bank.code),
+        banks: live.banks,
+        entries: combined,
+        cards: live.cards,
+      };
+    }
     return {
       today,
-      codes: [...banks.map((bank) => bank.code), ...extraBanks.map((b) => b.code)],
-      banks: [...banks, ...extraBanks],
+      codes: banks.map((bank) => bank.code),
+      banks,
       entries,
-      cards: [...banks.flatMap((bank) => bank.card === null ? [] : [cardSummary(bank, bank.card, entries, today)]), ...newCards],
+      cards: banks.flatMap((bank) =>
+        bank.card === null ? [] : [cardSummary(bank, bank.card, entries, today)],
+      ),
     };
   }, [uploads, corrections, uploaded, notes, newAccounts, newTransactions]);
 }
 
+// Today's spending limit, from the statement, the goals and what the person told the assistant.
 export function useLimit(finance: Finance): LimitDetail {
   const { userId } = useAccount();
   const { data: profile } = useSuspenseQuery(profileOptions(userId));
@@ -140,13 +145,16 @@ export function useLimit(finance: Finance): LimitDetail {
 }
 
 export interface Plan extends CutPlan {
+  // The last month that is over: the one the suggestions are read from.
   readonly monthKey: string;
   readonly cuts: ReadonlyArray<Cut>;
   readonly subscriptions: ReadonlyArray<Subscription>;
+  // Where the money goes at today's pace, and with the cuts in the plan.
   readonly outlook: Outlook;
   readonly plannedOutlook: Outlook;
 }
 
+// Where there is room to save and how far the money goes, with the person's choices applied.
 export function usePlan(finance: Finance, limit: LimitDetail): Plan {
   const { userId } = useAccount();
   const { data: choices } = useSuspenseQuery(cutChoicesOptions(userId));

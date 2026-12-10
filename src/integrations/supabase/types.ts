@@ -95,6 +95,206 @@ export type Database = {
         }
         Relationships: []
       }
+      accounts: {
+        Row: {
+          balance_cents: number | null
+          credit_limit_cents: number | null
+          due_date: string | null
+          id: string
+          item_id: string | null
+          name: string | null
+          number: string | null
+          pluggy_account_id: string
+          subtype: string | null
+          type: string
+          updated_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          balance_cents?: number | null
+          credit_limit_cents?: number | null
+          due_date?: string | null
+          id?: string
+          item_id?: string | null
+          name?: string | null
+          number?: string | null
+          pluggy_account_id: string
+          subtype?: string | null
+          type: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          balance_cents?: number | null
+          credit_limit_cents?: number | null
+          due_date?: string | null
+          id?: string
+          item_id?: string | null
+          name?: string | null
+          number?: string | null
+          pluggy_account_id?: string
+          subtype?: string | null
+          type?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      investment_snapshots: {
+        Row: {
+          gross_cents: number | null
+          id: string
+          investment_id: string | null
+          net_cents: number | null
+          source: string | null
+          taken_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          gross_cents?: number | null
+          id?: string
+          investment_id?: string | null
+          net_cents?: number | null
+          source?: string | null
+          taken_at?: string | null
+        }
+        Update: {
+          gross_cents?: number | null
+          id?: string
+          investment_id?: string | null
+          net_cents?: number | null
+          source?: string | null
+          taken_at?: string | null
+        }
+        Relationships: []
+      }
+      investments: {
+        Row: {
+          amount_original_cents: number | null
+          balance_cents: number | null
+          id: string
+          item_id: string | null
+          name: string | null
+          pluggy_investment_id: string
+          status: string | null
+          subtype: string | null
+          type: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_original_cents?: number | null
+          balance_cents?: number | null
+          id?: string
+          item_id?: string | null
+          name?: string | null
+          pluggy_investment_id: string
+          status?: string | null
+          subtype?: string | null
+          type?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          amount_original_cents?: number | null
+          balance_cents?: number | null
+          id?: string
+          item_id?: string | null
+          name?: string | null
+          pluggy_investment_id?: string
+          status?: string | null
+          subtype?: string | null
+          type?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      pluggy_items: {
+        Row: {
+          connector_name: string | null
+          created_at: string | null
+          id: string
+          identity_checked_at: string | null
+          identity_match: string | null
+          pluggy_item_id: string
+          status: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          connector_name?: string | null
+          created_at?: string | null
+          id?: string
+          identity_checked_at?: string | null
+          identity_match?: string | null
+          pluggy_item_id: string
+          status?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          connector_name?: string | null
+          created_at?: string | null
+          id?: string
+          identity_checked_at?: string | null
+          identity_match?: string | null
+          pluggy_item_id?: string
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      transactions: {
+        Row: {
+          account_id: string | null
+          amount_cents: number
+          category: string | null
+          created_at: string | null
+          date: string
+          description: string | null
+          id: string
+          is_internal_transfer: boolean | null
+          pluggy_transaction_id: string | null
+          status: string | null
+          type: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id?: string | null
+          amount_cents: number
+          category?: string | null
+          created_at?: string | null
+          date: string
+          description?: string | null
+          id?: string
+          is_internal_transfer?: boolean | null
+          pluggy_transaction_id?: string | null
+          status?: string | null
+          type?: string | null
+          user_id: string
+        }
+        Update: {
+          account_id?: string | null
+          amount_cents?: number
+          category?: string | null
+          created_at?: string | null
+          date?: string
+          description?: string | null
+          id?: string
+          is_internal_transfer?: boolean | null
+          pluggy_transaction_id?: string | null
+          status?: string | null
+          type?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       category_overrides: {
         Row: {
           category: string

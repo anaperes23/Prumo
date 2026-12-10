@@ -10,10 +10,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Finance } from "@/hooks/use-finance";
 import { useAccount, useFeatures, useFinance, useLimit, usePlan } from "@/hooks/use-finance";
+import { useInvestments } from "@/hooks/use-accounts";
 import { supabase } from "@/integrations/supabase/client";
 import type { GoalRow } from "@/lib/features";
 import { check, goalsOptions } from "@/lib/features";
 import { arrivalMonth, monthLeftover, monthsBetween } from "@/lib/finance/goals";
+import { assetKindOf } from "@/lib/finance/live";
+import { summarizePortfolio } from "@/lib/finance/investments";
+import type { Position } from "@/lib/finance/investments";
 import {
   formatMonth,
   formatMonthName,
@@ -47,15 +51,52 @@ export const Route = createFileRoute("/_authenticated/futuro")({
 const CHIP = "flex h-11 items-center rounded-full px-5 text-[15px] font-semibold";
 const MAXIMUM_NAME = 60;
 
-// Statements and invoices do not bring investment positions, so nothing is shown as if they did.
 function Portfolio(): ReactElement {
+  const { userId } = useAccount();
+  const { data } = useInvestments(userId);
+  const positions: Array<Position> = data.map((row) => ({
+    id: row.id,
+    bankCode: "outro",
+    name: row.name ?? "Investimento",
+    detail: row.type ?? "",
+    kind: assetKindOf(row.type ?? ""),
+    invested: (row.amount_original_cents ?? row.balance_cents ?? 0) / 100,
+    current: (row.balance_cents ?? 0) / 100,
+    monthPercent: 0,
+  }));
+  if (positions.length === 0) {
+    return (
+      <div className="mx-5 rounded-card border border-border bg-card p-6 shadow-soft">
+        <h2 className="text-xl font-semibold">Nenhum investimento por aqui ainda</h2>
+        <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
+          Conecte o banco de novo para a Pluggy gravar a carteira. Ela aparece nesta tela.
+        </p>
+      </div>
+    );
+  }
+  const summary = summarizePortfolio(positions);
   return (
-    <div className="mx-5 rounded-card border border-border bg-card p-6 shadow-soft">
-      <h2 className="text-xl font-semibold">Nenhum investimento por aqui ainda</h2>
-      <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
-        O Prumo mostra só o que lê dos seus arquivos, e extratos e faturas não trazem a posição dos
-        investimentos. Quando for possível ler a sua carteira, ela aparece nesta tela.
-      </p>
+    <div className="mx-5 grid gap-3">
+      <div className="rounded-card bg-primary p-4 text-primary-foreground">
+        <p className="text-sm">Carteira</p>
+        <p className="money text-3xl font-semibold">{formatReais(Math.round(summary.current))}</p>
+        <p className="mt-1 text-sm">
+          aplicado {formatReais(Math.round(summary.invested))} · resultado {formatReais(Math.round(summary.result))}
+        </p>
+      </div>
+      <ul className="grid gap-2">
+        {positions.map((position) => (
+          <li key={position.id} className="rounded-card border border-border bg-card p-3">
+            <div className="flex justify-between gap-3">
+              <span className="font-semibold">{position.name}</span>
+              <span className="money shrink-0">{formatReais(Math.round(position.current))}</span>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {position.kind} · aplicado {formatReais(Math.round(position.invested))}
+            </p>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -385,7 +426,7 @@ function Future() {
   const search = Route.useSearch();
   const investments = isFeatureVisible(features, "investimentos");
   const goals = isFeatureVisible(features, "metas");
-  const onGoals = goals && (search.aba !== "investimentos" || !investments);
+  const onGoals = goals && (search.aba === "metas" || !investments);
 
   return (
     <>

@@ -11,6 +11,7 @@ import type { UploadFacts } from "@/lib/finance/banks";
 import { connectedBanks } from "@/lib/finance/banks";
 import type { Position } from "@/lib/finance/investments";
 import { positionResult, splitByResult, summarizePortfolio } from "@/lib/finance/investments";
+import { liveFinance } from "@/lib/finance/live";
 import {
   cleanFacts,
   cleanLines,
@@ -192,6 +193,79 @@ describe("bancos e cartões vêm só dos arquivos enviados", () => {
     expect(summary.invoice).toBe(200);
     expect(summary.available).toBeNull();
     expect(summary.open).toBe(false);
+  });
+});
+
+describe("contas da Pluggy", () => {
+  it("separa poupança, corrente e cartão e não soma a fatura no saldo", () => {
+    const live = liveFinance(
+      [
+        {
+          id: "poupanca",
+          type: "BANK",
+          subtype: "SAVINGS_ACCOUNT",
+          name: "Sib Bank",
+          number: null,
+          balance_cents: 4_123_307,
+          credit_limit_cents: null,
+          due_date: null,
+        },
+        {
+          id: "corrente",
+          type: "BANK",
+          subtype: "CHECKING_ACCOUNT",
+          name: "Sib Bank",
+          number: null,
+          balance_cents: 10_000_000_004,
+          credit_limit_cents: null,
+          due_date: null,
+        },
+        {
+          id: "cartao",
+          type: "CREDIT",
+          subtype: "CREDIT_CARD",
+          name: "Dinners Grafite",
+          number: "4321",
+          balance_cents: 692_026,
+          credit_limit_cents: 1_000_000,
+          due_date: "2026-11-01",
+        },
+      ],
+      [
+        {
+          id: "entrada",
+          account_id: "corrente",
+          date: "2026-12-01",
+          description: "Pix recebido",
+          amount_cents: 10_000,
+          type: "CREDIT",
+          category: null,
+        },
+        {
+          id: "compra",
+          account_id: "cartao",
+          date: "2026-12-02",
+          description: "Mercado",
+          amount_cents: 5_000,
+          type: "DEBIT",
+          category: "Groceries",
+        },
+      ],
+      new Date(2026, 11, 9),
+    );
+
+    expect(live.banks.map((bank) => bank.name)).toEqual([
+      "Sib Bank · Poupança",
+      "Sib Bank · Conta corrente",
+    ]);
+    expect(live.banks[0]?.balance).toBeCloseTo(41233.07, 2);
+    expect(live.banks[1]?.balance).toBeCloseTo(100_000_000.04, 2);
+    expect(live.cards).toHaveLength(1);
+    expect(live.cards[0]?.invoice).toBeCloseTo(6920.26, 2);
+    expect(live.cards[0]?.card.name).toBe("Dinners Grafite");
+    expect(live.cards[0]?.open).toBe(false);
+    expect(live.entries.find((entry) => entry.id === "entrada")?.kind).toBe("entrada");
+    expect(live.entries.find((entry) => entry.id === "compra")?.source).toBe("fatura");
   });
 });
 

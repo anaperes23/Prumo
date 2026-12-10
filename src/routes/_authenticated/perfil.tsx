@@ -24,6 +24,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { profileOptions } from "@/lib/account";
 import { deleteMyAccount } from "@/lib/account.functions";
 import { check, statementUploadsOptions } from "@/lib/features";
+import { formatMoney } from "@/lib/format";
 import { isMobileNumber, otherSecretary, readSecretary, SECRETARIES } from "@/lib/secretary";
 import { isFeatureVisible } from "@/lib/shortcuts";
 
@@ -238,22 +239,40 @@ function ProfileScreen() {
           </div>
           <StatementList />
           <div className={LINE}>
-            <span>Bancos dos seus arquivos</span>
+            <span>Contas conectadas</span>
             <span className="text-muted-foreground">
-              {finance.banks.length === 0 ? "Nenhum" : String(finance.banks.length)}
+              {finance.banks.filter((bank) => bank.hasAccount).length === 0
+                ? "Nenhuma"
+                : String(finance.banks.filter((bank) => bank.hasAccount).length)}
             </span>
           </div>
           <ul>
-            {finance.banks.map((bank) => (
+            {finance.banks
+              .filter((bank) => bank.hasAccount)
+              .map((bank) => (
               <li
                 key={bank.code}
-                className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 py-1.5"
+                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-1.5"
               >
                 <BankBadge bank={bank} className="size-9 text-xs" />
                 <span className="truncate text-[15px]">{bank.name}</span>
+                <span className="money text-sm">{formatMoney(bank.balance)}</span>
               </li>
             ))}
           </ul>
+          {finance.cards.length === 0 ? null : (
+            <ul>
+              {finance.cards.map((card) => (
+                <li
+                  key={card.card.uploadId}
+                  className="flex items-center justify-between gap-3 py-1.5 text-[15px]"
+                >
+                  <span className="truncate">{card.card.name}</span>
+                  <span className="money shrink-0">{formatMoney(card.invoice)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           {isFeatureVisible(features, "conectar") ? (
             <button
               type="button"

@@ -16,6 +16,7 @@ export const HISTORY_DAYS = 90;
 export interface LinkedAccount {
   readonly id: string;
   readonly type: string;
+  readonly subtype: string | null;
   readonly name: string | null;
   readonly marketingName: string | null;
   readonly number: string | null;
@@ -53,14 +54,15 @@ export function accountKind(type: string): StatementKind | null {
   ) {
     return "conta";
   }
-  if (
-    normalized === "CREDIT" ||
-    normalized === "CREDIT_CARD" ||
-    normalized === "CREDITCARD"
-  ) {
+  if (normalized === "CREDIT" || normalized === "CREDIT_CARD" || normalized === "CREDITCARD") {
     return "fatura";
   }
   return null;
+}
+
+// Pluggy sends a broad type (BANK, CREDIT) and a product subtype. The subtype wins.
+export function productKind(type: string, subtype: string | null): StatementKind | null {
+  return accountKind(subtype ?? "") ?? accountKind(type);
 }
 
 const DIGITS = 4;

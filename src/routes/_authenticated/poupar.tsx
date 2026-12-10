@@ -39,7 +39,7 @@ function Saving() {
   const swapSaving = swap !== null && swap.stage === "ofertas" ? swap.chosen.saving : 0;
   const until = formatShortDay(plan.plannedOutlook.lastsUntil);
 
-  if (finance.banks.length === 0) {
+  if (finance.banks.length === 0 && finance.cards.length === 0) {
     return (
       <>
         <TopBar />

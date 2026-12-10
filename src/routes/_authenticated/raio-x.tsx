@@ -61,6 +61,7 @@ function Spending() {
   const source = readSource(search.fonte);
   const entries = fromSource(finance.entries, source);
 
+  // The chart ends in the last month that is over, unless only this month has anything yet.
   const full = lastFullMonth(finance.today);
   const current = monthKeyOf(toIsoDate(finance.today));
   const last = inMonth(finance.entries, full).length === 0 ? current : full;
@@ -81,7 +82,7 @@ function Spending() {
     });
   }
 
-  if (finance.banks.length === 0) {
+  if (finance.banks.length === 0 && finance.cards.length === 0) {
     return (
       <>
         <TopBar />
@@ -178,21 +179,27 @@ function Spending() {
 
         <div className="mt-6">
           <h2 className="mb-2 text-sm font-semibold text-muted-foreground">Contas e cartões</h2>
-          {finance.banks.map((bank) => {
-            const bankEntries = finance.entries.filter((e) => e.bankCode === bank.code && e.source === "conta");
+          {finance.banks.filter((bank) => bank.hasAccount).map((bank) => {
+            const bankEntries = finance.entries.filter((entry) => entry.bankCode === bank.code && entry.source === "conta");
+            const cameIn = bankEntries.filter((entry) => entry.kind === "entrada").reduce((sum, entry) => sum + entry.amount, 0);
+            const wentOut = bankEntries.filter((entry) => entry.kind === "gasto").reduce((sum, entry) => sum + entry.amount, 0);
             return (
               <div key={bank.code} className="mb-3 rounded-card border border-border bg-card p-3">
                 <div className="flex justify-between">
                   <span className="font-semibold">{bank.name}</span>
                   <span className="money">{formatMoney(bank.balance)}</span>
                 </div>
-                <div className="mt-1 text-xs text-muted-foreground">Conta</div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  entrou {formatMoney(cameIn)} · saiu {formatMoney(wentOut)}
+                </div>
                 {bankEntries.length > 0 ? (
                   <ul className="mt-2 border-t border-border pt-2 text-sm">
                     {bankEntries.slice(0, 5).map((entry) => (
                       <li key={entry.id} className="flex justify-between py-1">
                         <span className="truncate">{entry.description}</span>
-                        <span className="money shrink-0">{formatMoney(entry.amount)}</span>
+                        <span className="money shrink-0">
+                          {entry.kind === "entrada" ? "+" : "−"} {formatMoney(entry.amount)}
+                        </span>
                       </li>
                     ))}
                     {bankEntries.length > 5 ? <li className="text-xs text-muted-foreground">+{bankEntries.length - 5} lançamentos</li> : null}
@@ -202,14 +209,14 @@ function Spending() {
             );
           })}
           {finance.cards.map((card) => {
-            const cardEntries = finance.entries.filter((e) => e.uploadId === card.uploadId);
+            const cardEntries = finance.entries.filter((entry) => entry.uploadId === card.card.uploadId);
             return (
-              <div key={card.uploadId} className="mb-3 rounded-card border border-border bg-card p-3">
+              <Link key={card.card.uploadId} to="/cartoes" className="mb-3 block rounded-card border border-border bg-card p-3">
                 <div className="flex justify-between">
-                  <span className="font-semibold">{card.name}</span>
+                  <span className="font-semibold">{card.card.name}</span>
                   <span className="money">{formatMoney(card.invoice)}</span>
                 </div>
-                <div className="mt-1 text-xs text-muted-foreground">Cartão de crédito</div>
+                <div className="mt-1 text-xs text-muted-foreground">Cartão de crédito · fatura atual</div>
                 {cardEntries.length > 0 ? (
                   <ul className="mt-2 border-t border-border pt-2 text-sm">
                     {cardEntries.slice(0, 5).map((entry) => (
@@ -221,7 +228,7 @@ function Spending() {
                     {cardEntries.length > 5 ? <li className="text-xs text-muted-foreground">+{cardEntries.length - 5} compras</li> : null}
                   </ul>
                 ) : null}
-              </div>
+              </Link>
             );
           })}
         </div>
