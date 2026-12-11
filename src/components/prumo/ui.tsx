@@ -280,8 +280,9 @@ export function BankBadge({
         size === "md" && "size-10 text-[13px]",
         ring && "border-2 border-tinta/60",
         bank === null && "bg-lilas text-tinta",
+        logo !== null && "bg-white",
       )}
-      // Com logo, só a imagem (sem fundo colorido); sem logo, a cor do banco com a sigla.
+      // Com logo, a imagem sobre fundo branco; sem logo, a cor do banco com a sigla.
       style={
         bank === null || logo !== null ? undefined : { background: bank.color, color: bank.ink }
       }
