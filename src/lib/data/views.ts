@@ -11,7 +11,15 @@ import type {
 import type { BankBrand } from "@/lib/core/banks";
 import { bankFromText, bankOfAccount } from "@/lib/core/banks";
 import type { Bill, BillStatus, CardTransaction, LimitUsage } from "@/lib/core/cards";
-import { billStatus, currentBill, limitUsage, nextDates, openBillCents } from "@/lib/core/cards";
+import {
+  billStatus,
+  currentBill,
+  expectedInstallmentsCents,
+  limitUsage,
+  nextDates,
+  openBillCents,
+  withClosingDates,
+} from "@/lib/core/cards";
 import { addDays, monthOf, todayInSaoPaulo } from "@/lib/core/dates";
 import type { MonthFlows } from "@/lib/core/flows";
 import { summarizeFlows, toFlowTransaction } from "@/lib/core/flows";
@@ -160,6 +168,8 @@ export interface CardView {
   readonly bank: BankBrand | null;
   // Fatura aberta (a próxima, que ainda recebe compras).
   readonly openCents: number;
+  // Parcelas que o banco ainda vai lançar na fatura aberta (já somadas em openCents).
+  readonly expectedCents: number;
   readonly openDue: string | null;
   readonly openClosing: string | null;
   // Fatura a pagar agora: a fechada que ainda vai vencer, ou a aberta quando não há fechada.
@@ -229,15 +239,24 @@ export function useCards(): ReadonlyArray<CardView> {
     const own = transactions.filter((tx) => tx.account_id === account.id);
     const payments = credits.filter((tx) => tx.account_id === account.id).map((tx) => toCardTx(tx));
     const cardTx = own.map((tx) => toCardTx(tx));
-    const cardBills = bills
-      .filter((bill) => bill.account_id === account.id)
-      .map((bill) => toBill(bill));
+    const cardBills = withClosingDates(
+      bills.filter((bill) => bill.account_id === account.id).map((bill) => toBill(bill)),
+      cardTx,
+    );
     const dates = nextDates(cardBills, today, account.due_date);
     const fromTx = openBillCents(cardTx, cardBills, today, dates.closing);
-    const openCents = own.length > 0 ? fromTx : (account.balance_cents ?? 0);
+    const expectedCents = own.length > 0 ? expectedInstallmentsCents(cardTx, cardBills, today) : 0;
+    const openCents = own.length > 0 ? fromTx + expectedCents : (account.balance_cents ?? 0);
     const closed = bills
       .filter((bill) => bill.account_id === account.id)
-      .map((bill) => ({ bill, status: billStatus(toBill(bill), payments, today) }))
+      .map((bill) => ({
+        bill,
+        status: billStatus(
+          cardBills.find((entry) => entry.id === bill.id) ?? toBill(bill),
+          payments,
+          today,
+        ),
+      }))
       .filter((entry) => entry.status !== "aberta");
     const item = items.find((entry) => entry.id === account.item_id);
     const shown = currentBill(cardBills, payments, today, {
@@ -253,6 +272,7 @@ export function useCards(): ReadonlyArray<CardView> {
       color: item?.connector_color ?? null,
       bank: accountBank(account, accounts, items),
       openCents,
+      expectedCents,
       openDue: dates.due,
       openClosing: dates.closing,
       billCents: shown.cents,

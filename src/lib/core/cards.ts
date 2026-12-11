@@ -28,6 +28,76 @@ export type BillStatus = "aberta" | "fechada" | "paga" | "atrasada";
 
 // Fechamento costuma ser 7 dias antes do vencimento; o Open Finance não informa o dia.
 const DAYS_BEFORE_DUE = 7;
+const MS_PER_DAY = 86_400_000;
+
+// Muitos bancos (ex.: Bradesco) não mandam a data de fechamento. A última compra que entrou na
+// fatura mostra o fechamento real melhor que "vencimento menos 7 dias".
+export function withClosingDates(
+  bills: ReadonlyArray<Bill>,
+  transactions: ReadonlyArray<CardTransaction>,
+): ReadonlyArray<Bill> {
+  return bills.map((bill) => {
+    if (bill.closingDate !== null) {
+      return bill;
+    }
+    const last = transactions
+      .filter((tx) => tx.billId === bill.id && !tx.isCardPayment && tx.localDate <= bill.dueDate)
+      .reduce<string | null>(
+        (latest, tx) => (latest === null || tx.localDate > latest ? tx.localDate : latest),
+        null,
+      );
+    return last === null ? bill : { ...bill, closingDate: last };
+  });
+}
+
+// Parcelas que ainda vão entrar na fatura aberta: o banco só manda a parcela seguinte quando a
+// fatura fecha, então a próxima de cada compra parcelada da última fatura fechada é prevista aqui.
+// Se a parcela seguinte já veio (alguns bancos mandam com data futura), não conta de novo.
+export function expectedInstallmentsCents(
+  transactions: ReadonlyArray<CardTransaction>,
+  bills: ReadonlyArray<Bill>,
+  today: string,
+): number {
+  const last = lastClosedBill(bills, today);
+  if (last === null) {
+    return 0;
+  }
+  // Alguns bancos já mandam a parcela seguinte (Bradesco como pendente, Itaú com data futura).
+  const arrived = new Set(
+    transactions.flatMap((tx) =>
+      tx.billId === last.id || tx.installmentNumber === null
+        ? []
+        : [installmentKey(tx.description, tx.installmentNumber, tx.totalInstallments)],
+    ),
+  );
+  return transactions
+    .filter(
+      (tx) =>
+        tx.billId === last.id &&
+        !tx.isCardPayment &&
+        tx.amountCents > 0 &&
+        tx.installmentNumber !== null &&
+        tx.totalInstallments !== null &&
+        tx.installmentNumber < tx.totalInstallments &&
+        !arrived.has(
+          installmentKey(tx.description, tx.installmentNumber + 1, tx.totalInstallments),
+        ),
+    )
+    .reduce((sum, tx) => sum + tx.amountCents, 0);
+}
+
+// Mesma compra parcelada: descrição sem o "03/06" do fim, número da parcela e total de parcelas.
+function installmentKey(
+  description: string | undefined,
+  installment: number,
+  total: number | null,
+): string {
+  const name = (description ?? "")
+    .replace(/\s*\d{1,2}\/\d{1,2}\s*$/u, "")
+    .trim()
+    .toLowerCase();
+  return `${name}:${String(installment)}:${String(total)}`;
+}
 
 export function inferClosingDate(bill: Bill): string {
   return bill.closingDate ?? addDays(bill.dueDate, -DAYS_BEFORE_DUE);
@@ -79,8 +149,12 @@ export function nextDates(
   if (last === null) {
     return { closing: dueDate === null ? null : addDays(dueDate, -DAYS_BEFORE_DUE), due: dueDate };
   }
+  // Mesma distância entre fechamento e vencimento da última fatura (cada banco tem a sua).
+  const gap = Math.round(
+    (Date.parse(last.dueDate) - Date.parse(inferClosingDate(last))) / MS_PER_DAY,
+  );
   const due = shiftMonth(last.dueDate, 1);
-  return { closing: addDays(due, -DAYS_BEFORE_DUE), due };
+  return { closing: addDays(due, -gap), due };
 }
 
 function shiftMonth(isoDate: string, months: number): string {

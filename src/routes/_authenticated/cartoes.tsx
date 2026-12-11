@@ -244,6 +244,12 @@ function CardDetail({
           <Badge tone="neutro">{STATUS_NAME[card.status]}</Badge>
         </div>
         <Money cents={card.billCents} hidden={hidden} className="text-[28px] font-semibold" />
+        {card.status === "aberta" && card.expectedCents > 0 ? (
+          <Label>
+            Inclui <Money cents={card.expectedCents} hidden={hidden} /> de parcelas que o banco
+            lança no fechamento
+          </Label>
+        ) : null}
         <Label>
           Fecha {shortDate(card.closing)} · vence {shortDate(card.due)}
           {card.account.minimum_payment_cents === null ? "" : " · mínimo "}
