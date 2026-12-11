@@ -168,7 +168,7 @@ function Home(): ReactElement {
             to="/cartoes"
             className="glass flex items-center justify-between gap-3 rounded-card px-4 py-3.5"
           >
-            <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
               <Label>
                 Total em faturas · {cards.length} {cards.length === 1 ? "cartão" : "cartões"}
               </Label>
@@ -177,11 +177,11 @@ function Home(): ReactElement {
                 <Label>Próximo vencimento {shortDate(nextDue.due)}</Label>
               )}
             </div>
-            <div aria-hidden="true" className="flex w-[132px] shrink-0 flex-col">
+            <div aria-hidden="true" className="flex w-[172px] shrink-0 flex-col">
               {cards.slice(0, 3).map((card, index) => (
                 <div
                   key={card.account.id}
-                  className="flex h-[26px] items-center justify-between rounded-lg px-2 text-[11px] font-semibold shadow-soft"
+                  className="flex h-[26px] items-center justify-between gap-1.5 rounded-lg px-1.5 text-[10px] font-semibold shadow-soft"
                   style={{
                     background: cardColor(card),
                     color: cardInk(card),
@@ -192,7 +192,9 @@ function Home(): ReactElement {
                     <BankBadge bank={card.bank} name={card.bankName} size="xs" />
                     <span className="truncate">{card.bankName}</span>
                   </span>
-                  <span>•••• {card.account.number_last4 ?? ""}</span>
+                  <span className="shrink-0 whitespace-nowrap">
+                    •••• {card.account.number_last4 ?? ""}
+                  </span>
                 </div>
               ))}
             </div>
