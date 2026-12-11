@@ -8,7 +8,13 @@ import { Empty, Glass, Label, Money } from "@/components/prumo/ui";
 import { addMonths } from "@/lib/core/dates";
 import { formatCents } from "@/lib/core/money";
 import { useApp } from "@/lib/data/app-context";
-import { currentMonth, monthName, monthYear, useMonthFlows } from "@/lib/data/views";
+import {
+  currentMonth,
+  monthName,
+  monthYear,
+  useMonthFlows,
+  useOpeningBalance,
+} from "@/lib/data/views";
 
 const searchSchema = z.object({
   mes: z
@@ -35,6 +41,8 @@ function Spending(): ReactElement {
   const { mes = now } = Route.useSearch();
   const navigate = Route.useNavigate();
   const flows = useMonthFlows(mes);
+  const opening = useOpeningBalance(mes);
+  const ending = Math.max(0, opening) + flows.inCents - flows.outCents;
   const months = Array.from({ length: MONTHS_BACK }, (_, index) => addMonths(now, -index));
   const biggest = flows.monthCategories[0]?.cents ?? 1;
   const money = (cents: number): string => (app.hidden ? "R$ •••" : formatCents(cents));
@@ -66,20 +74,30 @@ function Spending(): ReactElement {
         <div className="text-[11px] font-semibold tracking-wider text-suave uppercase">
           Fluxo de caixa · {monthName(mes)}
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          <Figure label="Entrou" value={money(flows.inCents)} tone="text-lima" />
+        <div className="grid grid-cols-2 gap-2">
+          <Figure
+            label="Já estava em conta"
+            value={money(Math.max(0, opening))}
+            tone="text-lilas"
+          />
+          <Figure label="Entrou (Pix, salário…)" value={money(flows.inCents)} tone="text-lima" />
           <Figure label="Saiu" value={money(flows.outCents)} tone="text-coral" />
           <Figure
-            label={flows.leftCents >= 0 ? "Sobrou" : "Faltou"}
-            value={money(Math.abs(flows.leftCents))}
-            tone={flows.leftCents >= 0 ? "text-foreground" : "text-coral"}
+            label={ending >= 0 ? "Ficou em conta" : "Faltou"}
+            value={money(Math.abs(ending))}
+            tone={ending >= 0 ? "text-foreground" : "text-coral"}
           />
         </div>
         {flows.inCents === 0 && flows.outCents === 0 ? (
           <p className="text-sm text-suave">Ainda não há entradas nem saídas neste mês.</p>
         ) : (
           <>
-            <CashFlow flows={flows} hidden={app.hidden} monthName={monthName(mes)} />
+            <CashFlow
+              flows={flows}
+              hidden={app.hidden}
+              monthName={monthName(mes)}
+              openingCents={opening}
+            />
             <p className="text-xs text-suave">
               Arraste para o lado para ver as categorias dos gastos do mês →
             </p>

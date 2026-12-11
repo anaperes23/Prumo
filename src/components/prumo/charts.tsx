@@ -144,20 +144,34 @@ export function CashFlow({
   flows,
   hidden,
   monthName,
-}: Readonly<{ flows: MonthFlows; hidden: boolean; monthName: string }>): ReactElement {
+  openingCents = 0,
+}: Readonly<{
+  flows: MonthFlows;
+  hidden: boolean;
+  monthName: string;
+  // Saldo das contas no primeiro dia do mês: o dinheiro que já estava lá também pode sair.
+  openingCents?: number;
+}>): ReactElement {
   const money = (cents: number): string => (hidden ? "R$ •••" : formatCents(cents));
-  const total = Math.max(flows.inCents, flows.outCents);
-  const sources: Array<Item> = flows.inflows.map((group) => ({
-    key: `in-${group.id}`,
-    label: group.name,
-    cents: group.cents,
-    color: INFLOW_COLOR[group.id],
-  }));
-  if (flows.outCents > flows.inCents) {
+  const opening = Math.max(0, openingCents);
+  const available = opening + flows.inCents;
+  const total = Math.max(available, flows.outCents);
+  const sources: Array<Item> = [
+    ...(opening > 0
+      ? [{ key: "in-inicio", label: "Já estava em conta", cents: opening, color: "var(--lilas)" }]
+      : []),
+    ...flows.inflows.map((group) => ({
+      key: `in-${group.id}`,
+      label: group.name,
+      cents: group.cents,
+      color: INFLOW_COLOR[group.id],
+    })),
+  ];
+  if (flows.outCents > available) {
     sources.push({
       key: "in-saldo",
       label: "Do saldo",
-      cents: flows.outCents - flows.inCents,
+      cents: flows.outCents - available,
       color: "var(--coral)",
     });
   }
@@ -167,8 +181,14 @@ export function CashFlow({
     cents: group.cents,
     color: OUTFLOW_COLOR[group.id],
   }));
-  if (flows.leftCents > 0) {
-    groups.push({ key: "sobrou", label: "Sobrou", cents: flows.leftCents, color: "var(--lima)" });
+  const remaining = available - flows.outCents;
+  if (remaining > 0) {
+    groups.push({
+      key: "sobrou",
+      label: opening > 0 ? "Ficou em conta" : "Sobrou",
+      cents: remaining,
+      color: "var(--lima)",
+    });
   }
   const gaps = Math.max(sources.length, groups.length, 1) - 1;
   const scale = total === 0 ? 0 : (BODY - GAP * gaps) / total;
@@ -176,7 +196,7 @@ export function CashFlow({
   const centerHeight = Math.max(2, total * scale);
   const center: Node = {
     key: "entradas",
-    label: flows.inCents >= flows.outCents ? "Entradas" : "Entradas e saldo",
+    label: opening > 0 || flows.inCents < flows.outCents ? "Entradas e saldo" : "Entradas",
     cents: total,
     color: "var(--lima)",
     y: TOP + Math.max(0, (BODY - centerHeight) / 2 - 40),

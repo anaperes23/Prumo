@@ -405,6 +405,31 @@ export function useMonthFlows(month: string): MonthFlows & {
   };
 }
 
+// Saldo das contas no primeiro dia do mês: saldo de hoje menos tudo o que entrou e saiu delas
+// desde então (inclusive transferências entre as próprias contas, que se anulam).
+export function useOpeningBalance(month: string): number {
+  const owners = useOwners("gastos");
+  const { data: items } = useSuspenseQuery(itemsOptions(owners));
+  const { data: accounts } = useSuspenseQuery(accountsOptions(owners));
+  const blocked = blockedItemIds(items);
+  const bank = accounts.filter(
+    (account) => account.type === "BANK" && !blocked.has(account.item_id),
+  );
+  const today = todayInSaoPaulo();
+  const { data: transactions } = useSuspenseQuery(
+    transactionsOptions({
+      owners,
+      fromDate: `${month}-01`,
+      toDate: today,
+      accountIds: bank.map((account) => account.id),
+      categoryId: null,
+    }),
+  );
+  const nowCents = bank.reduce((sum, account) => sum + (account.balance_cents ?? 0), 0);
+  const sinceCents = transactions.reduce((sum, tx) => sum + tx.amount_cents, 0);
+  return nowCents - sinceCents;
+}
+
 export interface InvestmentGroup {
   readonly id: InvestmentCategoryId;
   readonly name: string;
