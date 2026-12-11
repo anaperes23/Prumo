@@ -1,4 +1,4 @@
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowLeftRight,
@@ -16,13 +16,11 @@ import type { ReactElement } from "react";
 
 import { agentName } from "@/components/prumo/app-header";
 import { Problem } from "@/components/prumo/ui";
-import type { AgentMessageRow } from "@/integrations/supabase/types";
 import { categoryName } from "@/lib/core/categories";
 import { formatCents } from "@/lib/core/money";
 import type { AgentProposal } from "@/lib/data/agent.functions";
-import { decideAgentProposal, readProposal, sendToAgent } from "@/lib/data/agent.functions";
+import { decideAgentProposal, sendToAgent } from "@/lib/data/agent.functions";
 import { useApp } from "@/lib/data/app-context";
-import { agentMessagesOptions } from "@/lib/data/queries";
 import { shortDate } from "@/lib/data/views";
 import { cn } from "@/lib/utils";
 
@@ -40,11 +38,19 @@ const SHORTCUTS = [
   { label: "Corrigir", icon: ArrowLeftRight, example: "iFood é Lazer" },
 ] as const;
 
+interface ChatItem {
+  readonly id: string;
+  readonly role: "user" | "assistant";
+  readonly content: string;
+  readonly proposal: AgentProposal | null;
+}
+
 function Conversation(): ReactElement {
   const app = useApp();
   const queryClient = useQueryClient();
   const name = agentName(app.me.profile.agent);
-  const { data: messages } = useSuspenseQuery(agentMessagesOptions(app.userId));
+  // A conversa vive só nesta tela: ao sair, ela é limpa (nada fica guardado).
+  const [messages, setMessages] = useState<ReadonlyArray<ChatItem>>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -54,10 +60,6 @@ function Conversation(): ReactElement {
     end.current?.scrollIntoView({ block: "end" });
   }, [messages.length]);
 
-  async function refresh(): Promise<void> {
-    await queryClient.invalidateQueries({ queryKey: ["agent-messages", app.userId] });
-  }
-
   async function send(): Promise<void> {
     const message = text.trim();
     if (message === "" || busy) {
@@ -65,25 +67,48 @@ function Conversation(): ReactElement {
     }
     setBusy(true);
     setProblem("");
-    const result = await sendToAgent({ data: { text: message } }).catch(() => ({ ok: false }));
-    if (result.ok) {
-      setText("");
-      await refresh();
+    const history = messages.slice(-20).map((item) => ({ role: item.role, content: item.content }));
+    const mine: ChatItem = {
+      id: crypto.randomUUID(),
+      role: "user",
+      content: message,
+      proposal: null,
+    };
+    setMessages((current) => [...current, mine]);
+    setText("");
+    const result = await sendToAgent({ data: { text: message, history } }).catch(() => null);
+    if (result !== null && result.ok) {
+      setMessages((current) => [
+        ...current,
+        {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: result.content,
+          proposal: result.proposal,
+        },
+      ]);
     } else {
       setProblem("A mensagem não foi enviada. Tente de novo.");
     }
     setBusy(false);
   }
 
-  async function decide(messageId: string, accept: boolean, always: boolean): Promise<void> {
+  async function decide(item: ChatItem, accept: boolean, always: boolean): Promise<void> {
+    if (item.proposal === null) {
+      return;
+    }
     setBusy(true);
     setProblem("");
-    const result = await decideAgentProposal({ data: { messageId, accept, always } }).catch(() => ({
-      ok: false,
-    }));
-    if (result.ok) {
+    const result = await decideAgentProposal({
+      data: { proposal: item.proposal, accept, always },
+    }).catch(() => null);
+    if (result !== null && result.ok) {
+      const done: AgentProposal = { ...item.proposal, status: accept ? "feita" : "descartada" };
+      setMessages((current) => [
+        ...current.map((entry) => (entry.id === item.id ? { ...entry, proposal: done } : entry)),
+        { id: crypto.randomUUID(), role: "assistant", content: result.text, proposal: null },
+      ]);
       await Promise.all([
-        refresh(),
         queryClient.invalidateQueries({ queryKey: ["transactions"] }),
         queryClient.invalidateQueries({ queryKey: ["spend"] }),
         queryClient.invalidateQueries({ queryKey: ["reminders", app.userId] }),
@@ -184,7 +209,7 @@ function Conversation(): ReactElement {
             busy={busy}
             hidden={app.hidden}
             onDecide={(accept, always) => {
-              void decide(message.id, accept, always);
+              void decide(message, accept, always);
             }}
           />
         ))}
@@ -254,12 +279,12 @@ function Message({
   hidden,
   onDecide,
 }: Readonly<{
-  message: AgentMessageRow;
+  message: ChatItem;
   busy: boolean;
   hidden: boolean;
   onDecide: (accept: boolean, always: boolean) => void;
 }>): ReactElement {
-  const proposal = readProposal(message.tool_calls);
+  const proposal = message.proposal;
   const [always, setAlways] = useState(false);
   if (message.role === "user") {
     return <Bubble mine>{message.content}</Bubble>;

@@ -14,11 +14,13 @@ import { outflowCents, outflowGroup, summarizeFlows, toFlowTransaction } from "@
 import { formatCents } from "@/lib/core/money";
 import type { HistoryTurn } from "@/lib/server/agent-ai.server";
 
-const sendSchema = z.object({ text: z.string().trim().min(1).max(500) });
-const decideSchema = z.object({
-  messageId: z.uuid(),
-  accept: z.boolean(),
-  always: z.boolean().optional(),
+const turnSchema = z.object({
+  role: z.enum(["user", "assistant"]),
+  content: z.string().max(4000),
+});
+const sendSchema = z.object({
+  text: z.string().trim().min(1).max(500),
+  history: z.array(turnSchema).max(20),
 });
 
 type Admin = SupabaseClient<Database>;
@@ -82,10 +84,6 @@ const proposalSchema = z.discriminatedUnion("action", [
 export function readProposal(value: Json | null): AgentProposal | null {
   const parsed = proposalSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
-}
-
-function toJson(proposal: AgentProposal): Json {
-  return { ...proposal };
 }
 
 const HELP =
@@ -325,54 +323,33 @@ async function agentOf(admin: Admin, userId: string): Promise<"nick" | "julia"> 
   return data?.agent === "nick" ? "nick" : "julia";
 }
 
+export interface AgentAnswer {
+  readonly ok: boolean;
+  readonly content: string;
+  readonly proposal: AgentProposal | null;
+}
+
+// A conversa não é guardada: o app manda as últimas mensagens e recebe só a resposta.
 export const sendToAgent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data) => sendSchema.parse(data))
-  .handler(async ({ data, context }): Promise<{ ok: boolean }> => {
+  .handler(async ({ data, context }): Promise<AgentAnswer> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const agent = await agentOf(supabaseAdmin, context.userId);
-    const today = todayInSaoPaulo();
-    const { data: past } = await supabaseAdmin
-      .from("agent_messages")
-      .select("role, content")
-      .eq("user_id", context.userId)
-      .eq("channel", "app")
-      .in("role", ["user", "assistant"])
-      .order("created_at", { ascending: false })
-      .limit(20);
-    const { error } = await supabaseAdmin.from("agent_messages").insert({
-      user_id: context.userId,
-      agent,
-      channel: "app",
-      role: "user",
-      content: data.text,
-    });
-    if (error !== null) {
-      return { ok: false };
-    }
     const answerTo = await answerWithAi(
       supabaseAdmin,
       context.userId,
       agent,
-      (past ?? []).toReversed(),
+      data.history,
       data.text,
-      today,
+      todayInSaoPaulo(),
     );
-    await supabaseAdmin.from("agent_messages").insert({
-      user_id: context.userId,
-      agent,
-      channel: "app",
-      role: "assistant",
-      content: answerTo.content,
-      tool_calls: answerTo.proposal === null ? null : toJson(answerTo.proposal),
-    });
-    return { ok: true };
+    return { ok: true, content: answerTo.content, proposal: answerTo.proposal };
   });
 
 async function apply(
   admin: Admin,
   userId: string,
-  messageId: string,
   proposal: AgentProposal,
   always: boolean,
 ): Promise<string> {
@@ -402,7 +379,6 @@ async function apply(
         title: proposal.title,
         due_date: proposal.date,
         monthly_day: proposal.monthlyDay,
-        source_message_id: messageId,
       });
       if (error !== null) {
         throw new Error("lembrete");
@@ -444,47 +420,29 @@ async function apply(
   }
 }
 
+const decideSchema = z.object({
+  proposal: proposalSchema,
+  accept: z.boolean(),
+  always: z.boolean().optional(),
+});
+
+// Confirma ou descarta uma proposta que a tela recebeu do agente. O servidor confere de novo
+// que o lançamento é da pessoa antes de mudar qualquer coisa.
 export const decideAgentProposal = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data) => decideSchema.parse(data))
-  .handler(async ({ data, context }): Promise<{ ok: boolean }> => {
+  .handler(async ({ data, context }): Promise<{ ok: boolean; text: string }> => {
+    if (data.proposal.status !== "proposta") {
+      return { ok: false, text: "" };
+    }
+    if (!data.accept) {
+      return { ok: true, text: "Tudo bem, deixei como estava." };
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: message } = await supabaseAdmin
-      .from("agent_messages")
-      .select("id, agent, tool_calls")
-      .eq("id", data.messageId)
-      .eq("user_id", context.userId)
-      .maybeSingle();
-    const proposal = message === null ? null : readProposal(message.tool_calls);
-    if (message === null || proposal === null || proposal.status !== "proposta") {
-      return { ok: false };
+    try {
+      const text = await apply(supabaseAdmin, context.userId, data.proposal, data.always === true);
+      return { ok: true, text };
+    } catch {
+      return { ok: false, text: "" };
     }
-    let text = "Tudo bem, deixei como estava.";
-    let status: AgentProposal["status"] = "descartada";
-    if (data.accept) {
-      try {
-        text = await apply(
-          supabaseAdmin,
-          context.userId,
-          message.id,
-          proposal,
-          data.always === true,
-        );
-        status = "feita";
-      } catch {
-        return { ok: false };
-      }
-    }
-    await supabaseAdmin
-      .from("agent_messages")
-      .update({ tool_calls: toJson({ ...proposal, status }) })
-      .eq("id", message.id);
-    await supabaseAdmin.from("agent_messages").insert({
-      user_id: context.userId,
-      agent: message.agent,
-      channel: "app",
-      role: "assistant",
-      content: text,
-    });
-    return { ok: true };
   });
