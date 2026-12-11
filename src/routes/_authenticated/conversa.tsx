@@ -1,11 +1,21 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Bell, CircleHelp, Pencil, Tag, TrendingDown } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  ArrowUp,
+  Bell,
+  ChevronLeft,
+  CircleHelp,
+  Lightbulb,
+  Pencil,
+  TrendingDown,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
 import { agentName } from "@/components/prumo/app-header";
-import { Initial, Problem } from "@/components/prumo/ui";
+import { Problem } from "@/components/prumo/ui";
 import type { AgentMessageRow } from "@/integrations/supabase/types";
 import { categoryName } from "@/lib/core/categories";
 import { formatCents } from "@/lib/core/money";
@@ -23,18 +33,11 @@ export const Route = createFileRoute("/_authenticated/conversa")({
 
 const SHORTCUTS = [
   { label: "Anotar", icon: Pencil, example: "Gastei 45 no mercado" },
-  { label: "Categorizar", icon: Tag, example: "Muda a compra da Amazon para lazer" },
-  { label: "Lembrete", icon: Bell, example: "Me lembra do aluguel todo dia 10" },
-  {
-    label: "Fatura",
-    icon: CircleHelp,
-    example: "Por que minha fatura atual está tão alta? Onde gastei mais?",
-  },
-  {
-    label: "Investimentos",
-    icon: TrendingDown,
-    example: "Me fale dos meus investimentos: o que está caindo na carteira?",
-  },
+  { label: "Perguntar", icon: CircleHelp, example: "Posso gastar 300 no sábado?" },
+  { label: "Explicar", icon: Lightbulb, example: "Por que minha fatura está tão alta?" },
+  { label: "Investimentos", icon: TrendingDown, example: "O que está caindo na minha carteira?" },
+  { label: "Lembrar", icon: Bell, example: "Me lembra do aluguel dia 10" },
+  { label: "Corrigir", icon: ArrowLeftRight, example: "iFood é Lazer" },
 ] as const;
 
 function Conversation(): ReactElement {
@@ -93,49 +96,87 @@ function Conversation(): ReactElement {
 
   return (
     <div className="flex flex-col">
-      <div className="flex flex-col gap-3 border-b border-white/10 px-4 pb-3">
-        <div className="flex items-center gap-3">
-          <Link
-            to="/inicio"
-            aria-label="Voltar para o Início"
-            className="glass grid size-11 shrink-0 place-items-center rounded-full"
+      <div className="flex flex-col gap-4 px-5 pt-4">
+        <Link to="/inicio" className="flex w-fit items-center gap-1 py-2 text-[17px] font-semibold">
+          <ChevronLeft className="size-5" />
+          Início
+        </Link>
+        <div className="flex items-center gap-4">
+          <span
+            aria-hidden="true"
+            className="grid size-[72px] shrink-0 place-items-center rounded-full bg-linear-to-br from-violeta to-lilas font-display text-3xl font-bold text-white ring-[3px] ring-lima"
           >
-            <ArrowLeft className="size-5" />
-          </Link>
-          <Initial name={name} color={name === "Nick" ? "bg-coral" : "bg-lilas"} />
+            {name.charAt(0)}
+          </span>
           <div className="min-w-0">
-            <h1 className="font-display text-xl font-semibold">{name}</h1>
-            <p className="text-xs text-suave">Assistente do Prumo · IA</p>
+            <h1 className="font-display text-[2rem] leading-tight font-semibold">
+              Peça {name === "Nick" ? "ao Nick" : "à Julia"}
+            </h1>
+            <p className="flex items-center gap-2 text-sm text-suave">
+              Assistente virtual do Prumo
+              <span className="rounded-full bg-lilas/25 px-2 py-0.5 text-xs font-semibold text-lilas">
+                IA
+              </span>
+            </p>
           </div>
         </div>
-        <div className="no-scrollbar flex gap-2 overflow-x-auto">
-          {SHORTCUTS.map((shortcut) => {
-            const Icon = shortcut.icon;
-            return (
-              <button
-                key={shortcut.label}
-                type="button"
-                onClick={() => {
-                  setText(shortcut.example);
-                }}
-                className="glass flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px]"
-              >
-                <Icon className="size-3.5 text-lima" />
-                {shortcut.label}
-              </button>
-            );
-          })}
-        </div>
+        {messages.length === 0 ? (
+          <>
+            <p className="text-[17px] leading-relaxed text-claro">
+              {name} anota, responde, explica, cria e lembra. Antes de mudar algo, pede o seu ok.
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              {SHORTCUTS.map((shortcut) => {
+                const Icon = shortcut.icon;
+                return (
+                  <button
+                    key={shortcut.label}
+                    type="button"
+                    onClick={() => {
+                      setText(shortcut.example);
+                    }}
+                    className="glass flex min-h-[88px] cursor-pointer flex-col items-start gap-1.5 rounded-card px-4 py-3.5 text-left"
+                  >
+                    <span className="flex items-center gap-2 font-display text-lg font-semibold">
+                      <Icon className="size-5 text-lima" />
+                      {shortcut.label}
+                    </span>
+                    <span className="text-sm leading-snug text-claro">{shortcut.example}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-sm leading-relaxed text-suave">
+              {name} é inteligência artificial e só entende o pedido: os valores das respostas são
+              calculados pelo Prumo.{" "}
+              <Link to="/perfil" className="font-semibold text-lilas underline underline-offset-4">
+                Trocar de assistente
+              </Link>
+            </p>
+          </>
+        ) : (
+          <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
+            {SHORTCUTS.map((shortcut) => {
+              const Icon = shortcut.icon;
+              return (
+                <button
+                  key={shortcut.label}
+                  type="button"
+                  onClick={() => {
+                    setText(shortcut.example);
+                  }}
+                  className="glass flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px]"
+                >
+                  <Icon className="size-3.5 text-lima" />
+                  {shortcut.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      <div className="flex min-h-[50dvh] flex-col gap-3 px-4 py-4 pb-40">
-        {messages.length === 0 ? (
-          <Bubble mine={false}>
-            Oi! Eu sou {name === "Nick" ? "o Nick" : "a Julia"}. Posso anotar um gasto, mudar a
-            categoria de uma compra da fatura ou da conta, criar um lembrete ou tirar uma dúvida
-            sobre o seu dinheiro.
-          </Bubble>
-        ) : null}
+      <div className="flex flex-col gap-3 px-4 py-4 pb-36">
         {messages.map((message) => (
           <Message
             key={message.id}
@@ -169,22 +210,18 @@ function Conversation(): ReactElement {
             onChange={(event) => {
               setText(event.target.value);
             }}
-            placeholder="Anote, categorize, peça um lembrete…"
-            className="h-11 min-w-0 flex-1 rounded-full border border-vidro-borda bg-black/20 px-4 text-sm placeholder:text-suave"
+            placeholder={`Peça ${name === "Nick" ? "ao Nick" : "à Julia"}`}
+            className="h-14 min-w-0 flex-1 rounded-full border-2 border-lilas/60 bg-black/20 px-5 text-base placeholder:text-suave"
           />
           <button
             type="submit"
             aria-label="Enviar"
             disabled={busy || text.trim() === ""}
-            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-lima text-tinta disabled:opacity-40"
+            className="grid size-14 shrink-0 cursor-pointer place-items-center rounded-full bg-lima text-tinta disabled:opacity-40"
           >
-            <ArrowRight className="size-5" />
+            <ArrowUp className="size-6" />
           </button>
         </div>
-        <p className="text-[11px] leading-4 text-suave">
-          {name === "Nick" ? "O Nick" : "A Julia"} é uma IA. Só muda algo depois do seu ok, e os
-          valores vêm das contas do Prumo.
-        </p>
       </form>
     </div>
   );

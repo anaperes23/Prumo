@@ -29,7 +29,6 @@ const WITH_HEADER: ReadonlySet<string> = new Set([
   "/contas",
   "/cartoes",
   "/investimentos",
-  "/conversa",
 ]);
 
 export const Route = createFileRoute("/_authenticated")({
