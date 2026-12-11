@@ -3,17 +3,17 @@ import type { ReactElement } from "react";
 import { LogoMark } from "@/components/app/logo";
 
 // Liquid Glass loading screen: frosted translucent layers, soft blur,
-// brand primary tint and centered logo.
+// violeta da marca (o lima fica para ações) e o logo no centro.
 export function LoadingScreen(): ReactElement {
   return (
     <div
       role="status"
       aria-label="Carregando"
-      className="fixed inset-0 z-[200] grid place-items-center overflow-hidden bg-primary/90 backdrop-blur-2xl"
+      className="fixed inset-0 z-[200] grid place-items-center overflow-hidden bg-linear-to-br from-violeta via-tinta to-tinta backdrop-blur-2xl"
     >
       {/* Ambient liquid blobs */}
-      <div className="pointer-events-none absolute -left-20 top-10 size-72 rounded-full bg-primary-foreground/20 blur-3xl" />
-      <div className="pointer-events-none absolute -right-16 bottom-10 size-80 rounded-full bg-primary-foreground/15 blur-3xl" />
+      <div className="pointer-events-none absolute -left-20 top-10 size-72 rounded-full bg-lilas/35 blur-3xl" />
+      <div className="pointer-events-none absolute -right-16 bottom-10 size-80 rounded-full bg-violeta/40 blur-3xl" />
 
       {/* Glass card */}
       <div className="relative grid place-items-center">
