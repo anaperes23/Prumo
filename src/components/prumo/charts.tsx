@@ -91,6 +91,8 @@ interface Node {
   readonly color: string;
   readonly y: number;
   readonly h: number;
+  // Espaço que o nó ocupa na coluna: nunca menor que o rótulo (nome + valor).
+  readonly slot: number;
 }
 
 interface Item {
@@ -116,8 +118,8 @@ function stack(
   let y = top;
   return items.map((item, index) => {
     const h = Math.max(2, item.cents * scale);
-    const node = { ...item, y: Math.max(y, starts[index] ?? 0), h };
-    y = node.y + h + gap;
+    const node = { ...item, y: Math.max(y, starts[index] ?? 0), h, slot: Math.max(h, LABEL_SLOT) };
+    y = node.y + node.slot + gap;
     return node;
   });
 }
@@ -129,7 +131,8 @@ function percent(cents: number, base: number): string {
 }
 
 const BODY = 520;
-const GAP = 16;
+const GAP = 18;
+const LABEL_SLOT = 38;
 const COLUMNS = [0, 150, 300, 450] as const;
 const BAR = 10;
 const WIDTH = 600;
@@ -178,6 +181,7 @@ export function CashFlow({
     color: "var(--lima)",
     y: TOP + Math.max(0, (BODY - centerHeight) / 2 - 40),
     h: centerHeight,
+    slot: Math.max(centerHeight, LABEL_SLOT),
   };
   const middle = stack(groups, scale, TOP, GAP);
   // Só abre em categorias o grupo que tem mais de uma (senão a coluna repete o grupo).
@@ -242,9 +246,9 @@ export function CashFlow({
   });
 
   const all = [...left, center, ...middle, ...right];
-  const height = Math.ceil(Math.max(BODY + TOP, ...all.map((node) => node.y + node.h + 28)));
+  const height = Math.ceil(Math.max(BODY + TOP, ...all.map((node) => node.y + node.slot + 28)));
   const label = (node: Node, x: number): ReactElement => {
-    const y = node.y + node.h / 2;
+    const y = node.h < LABEL_SLOT ? node.y + 13 : node.y + node.h / 2;
     return (
       <g key={`t-${node.key}`}>
         <text x={x} y={y - 2} className="fill-white text-[12px] font-semibold">
