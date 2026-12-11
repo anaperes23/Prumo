@@ -361,26 +361,53 @@ function CardDetail({
         </div>
       )}
 
-      <Glass className="flex flex-col gap-3">
-        <Label>Compras recentes</Label>
-        {card.recent.length === 0 ? (
-          <p className="text-sm text-suave">Nenhuma compra recente.</p>
-        ) : null}
-        {card.recent.slice(0, 10).map((tx) => (
-          <div key={tx.id} className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="truncate text-sm">{tx.merchant_name ?? tx.description}</div>
-              <Label>
-                {categoryName(tx.category_id)}
-                {tx.installment_number !== null && tx.total_installments !== null
-                  ? ` · parcela ${String(tx.installment_number)}/${String(tx.total_installments)}`
-                  : ` · ${shortDate(tx.local_date)}`}
-              </Label>
-            </div>
-            <Money cents={tx.amount_cents} hidden={hidden} className="text-sm" />
-          </div>
-        ))}
-      </Glass>
+      <RecentPurchases key={card.account.id} purchases={card.purchases} hidden={hidden} />
     </>
+  );
+}
+
+const RECENT_SHOWN = 5;
+
+// Compras recentes: as 5 últimas e "Ver mais" para a lista completa (últimos meses).
+function RecentPurchases({
+  purchases,
+  hidden,
+}: Readonly<{ purchases: ReadonlyArray<TransactionRow>; hidden: boolean }>): ReactElement {
+  const [all, setAll] = useState(false);
+  const shown = all ? purchases : purchases.slice(0, RECENT_SHOWN);
+  return (
+    <Glass className="flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <Label>{all ? `Todas as compras (${String(purchases.length)})` : "Compras recentes"}</Label>
+      </div>
+      {purchases.length === 0 ? (
+        <p className="text-sm text-suave">Nenhuma compra recente.</p>
+      ) : null}
+      {shown.map((tx) => (
+        <div key={tx.id} className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="truncate text-sm">{tx.merchant_name ?? tx.description}</div>
+            <Label>
+              {shortDate(tx.local_date)} · {categoryName(tx.category_id)}
+              {tx.installment_number !== null && tx.total_installments !== null
+                ? ` · parcela ${String(tx.installment_number)}/${String(tx.total_installments)}`
+                : ""}
+            </Label>
+          </div>
+          <Money cents={tx.amount_cents} hidden={hidden} className="shrink-0 text-sm" />
+        </div>
+      ))}
+      {purchases.length > RECENT_SHOWN ? (
+        <button
+          type="button"
+          onClick={() => {
+            setAll(!all);
+          }}
+          className="h-10 cursor-pointer rounded-full border border-white/20 text-sm font-semibold text-lima"
+        >
+          {all ? "Ver menos" : `Ver mais (${String(purchases.length - RECENT_SHOWN)})`}
+        </button>
+      ) : null}
+    </Glass>
   );
 }
