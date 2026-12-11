@@ -188,7 +188,10 @@ function Home(): ReactElement {
                     marginTop: index === 0 ? 0 : -4,
                   }}
                 >
-                  <span className="truncate">{card.bankName}</span>
+                  <span className="flex min-w-0 items-center gap-1">
+                    <BankBadge bank={card.bank} name={card.bankName} size="xs" />
+                    <span className="truncate">{card.bankName}</span>
+                  </span>
                   <span>•••• {card.account.number_last4 ?? ""}</span>
                 </div>
               ))}

@@ -139,7 +139,10 @@ function CardDetail({
         }}
       >
         <div className="flex justify-between text-sm font-semibold">
-          <span>{card.bank?.name ?? card.bankName}</span>
+          <span className="flex items-center gap-2">
+            <BankBadge bank={card.bank} name={card.bankName} size="sm" />
+            {card.bank?.name ?? card.bankName}
+          </span>
           <span>{card.account.brand ?? ""}</span>
         </div>
         <div className="font-display tracking-widest">

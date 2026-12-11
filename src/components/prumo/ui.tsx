@@ -262,7 +262,7 @@ export function BankBadge({
 }: Readonly<{
   bank: BankBrand | null;
   name: string;
-  size?: "xs" | "md";
+  size?: "xs" | "sm" | "md";
   ring?: boolean;
 }>): ReactElement {
   // Logo do banco no banco de imagens (public/imagens/bancos/<id>.png); sem o arquivo, a sigla.
@@ -273,7 +273,9 @@ export function BankBadge({
       aria-hidden="true"
       className={cn(
         "grid shrink-0 place-items-center overflow-hidden rounded-full font-bold",
-        size === "xs" ? "size-5 text-[8px]" : "size-10 text-[13px]",
+        size === "xs" && "size-5 text-[8px]",
+        size === "sm" && "size-7 text-[10px]",
+        size === "md" && "size-10 text-[13px]",
         ring && "border-2 border-tinta/60",
         bank === null && "bg-lilas text-tinta",
       )}

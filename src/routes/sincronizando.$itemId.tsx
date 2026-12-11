@@ -113,8 +113,8 @@ function Syncing(): ReactElement {
   return (
     <Screen nav={false} className="flex flex-col gap-5 px-6 pt-10">
       <div className="flex flex-col items-center gap-3 text-center">
-        {isAggregator(row?.connector_name ?? null) ? (
-          <BankBadge bank={bankFromText(bankNames[0] ?? null)} name={name} />
+        {isAggregator(row?.connector_name ?? null) || bankFromText(name) !== null ? (
+          <BankBadge bank={bankFromText(bankNames[0] ?? name)} name={name} />
         ) : (
           <BankDot
             name={name}

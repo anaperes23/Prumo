@@ -13,9 +13,10 @@ import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
 import { z } from "zod";
 
-import { BackBar, Glass, Label } from "@/components/prumo/ui";
+import { BackBar, BankBadge, Glass, Label } from "@/components/prumo/ui";
 import { supabase } from "@/integrations/supabase/client";
 import type { TransactionRow } from "@/integrations/supabase/types";
+import type { BankBrand } from "@/lib/core/banks";
 import { categoryName } from "@/lib/core/categories";
 import { addDays, todayInSaoPaulo } from "@/lib/core/dates";
 import { inflowGroup, outflowCents, outflowGroup, toFlowTransaction } from "@/lib/core/flows";
@@ -60,6 +61,7 @@ interface Activity {
   readonly kind: Exclude<Filter, "todas">;
   readonly cents: number;
   readonly bank: string;
+  readonly brand: BankBrand | null;
 }
 
 function kindOf(tx: TransactionRow, types: ReadonlyMap<string, string>): Activity["kind"] | null {
@@ -134,6 +136,9 @@ function Activities(): ReactElement {
 
   const types = new Map(accounts.map((account) => [account.id, account.type]));
   // Nome do banco de cada conta (Inter, Itaú…), nunca o do conector (ex.: MeuPluggy).
+  const brandOf = new Map(
+    accounts.map((account) => [account.id, accountBank(account, accounts, items)]),
+  );
   const bankOf = new Map(
     accounts.map((account) => [
       account.id,
@@ -156,7 +161,8 @@ function Activities(): ReactElement {
             ? tx.amount_cents
             : -Math.abs(tx.amount_cents);
     const bank = tx.account_id === null ? "Anotação" : (bankOf.get(tx.account_id) ?? "Banco");
-    return [{ tx, kind, cents, bank }];
+    const brand = tx.account_id === null ? null : (brandOf.get(tx.account_id) ?? null);
+    return [{ tx, kind, cents, bank, brand }];
   });
   const query = plain(text.trim());
   const shown = activities.filter(
@@ -263,8 +269,13 @@ function Activities(): ReactElement {
                   key={activity.tx.id}
                   className="flex items-center gap-3 border-b border-white/10 py-3 last:border-b-0"
                 >
-                  <span className="grid size-[42px] shrink-0 place-items-center rounded-full bg-white/10">
+                  <span className="relative grid size-[42px] shrink-0 place-items-center rounded-full bg-white/10">
                     <Icon className="size-[18px]" />
+                    {activity.brand === null ? null : (
+                      <span className="absolute -right-1 -bottom-1">
+                        <BankBadge bank={activity.brand} name={activity.bank} size="xs" ring />
+                      </span>
+                    )}
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <div className="truncate text-sm font-semibold">
