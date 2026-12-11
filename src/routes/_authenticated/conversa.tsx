@@ -160,11 +160,11 @@ function Conversation(): ReactElement {
                     onClick={() => {
                       setText(shortcut.example);
                     }}
-                    className="glass flex min-h-[88px] cursor-pointer flex-col items-start gap-1.5 rounded-card px-4 py-3.5 text-left"
+                    className="glass flex min-h-[88px] min-w-0 cursor-pointer flex-col items-start gap-1.5 rounded-card px-3.5 py-3.5 text-left"
                   >
-                    <span className="flex items-center gap-2 font-display text-lg font-semibold">
-                      <Icon className="size-5 text-lima" />
-                      {shortcut.label}
+                    <span className="flex w-full min-w-0 items-center gap-1.5 font-display text-[clamp(0.85rem,3.9vw,1.125rem)] leading-tight font-semibold">
+                      <Icon className="size-[1.1em] shrink-0 text-lima" />
+                      <span className="min-w-0 break-words">{shortcut.label}</span>
                     </span>
                     <span className="text-sm leading-snug text-claro">{shortcut.example}</span>
                   </button>
