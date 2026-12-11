@@ -169,8 +169,6 @@ export interface CardView {
   readonly status: BillStatus;
   readonly usage: LimitUsage | null;
   readonly closedBills: ReadonlyArray<{ readonly bill: BillRow; readonly status: BillStatus }>;
-  // Faturas futuras que o banco já manda com o valor cheio (só essas aparecem na tela).
-  readonly futureBills: ReadonlyArray<BillRow>;
   // Compras até hoje (a lista "Compras recentes").
   readonly recent: ReadonlyArray<TransactionRow>;
   // Parcelas com data futura, que o banco já manda: entram nas próximas faturas.
@@ -263,14 +261,6 @@ export function useCards(): ReadonlyArray<CardView> {
       status: shown.status,
       usage: limitUsage(account.credit_limit_cents, null, account.available_limit_cents),
       closedBills: closed,
-      futureBills: bills
-        .filter(
-          (bill) =>
-            bill.account_id === account.id &&
-            bill.total_cents > 0 &&
-            bill.due_date > (shown.due ?? today),
-        )
-        .toSorted((a, b) => a.due_date.localeCompare(b.due_date)),
       recent: own.filter((tx) => !tx.is_card_payment && tx.local_date <= today).slice(0, 20),
       upcoming: own.filter((tx) => !tx.is_card_payment && tx.local_date > today),
     };
