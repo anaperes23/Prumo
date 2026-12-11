@@ -3,9 +3,7 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 
 import { BankBadge, Badge, Empty, Glass, Label, Money } from "@/components/prumo/ui";
-import type { TransactionRow } from "@/integrations/supabase/types";
-import type { BillStatus, CardTransaction } from "@/lib/core/cards";
-import { upcomingBills } from "@/lib/core/cards";
+import type { BillStatus } from "@/lib/core/cards";
 import { categoryName } from "@/lib/core/categories";
 import { monthOf, todayInSaoPaulo } from "@/lib/core/dates";
 import { useApp } from "@/lib/data/app-context";
@@ -103,31 +101,11 @@ function Cards(): ReactElement {
   );
 }
 
-function toTx(tx: TransactionRow): CardTransaction {
-  return {
-    localDate: tx.local_date,
-    amountCents: tx.amount_cents,
-    status: tx.status,
-    billId: tx.bill_id,
-    isCardPayment: tx.is_card_payment,
-    installmentNumber: tx.installment_number,
-    totalInstallments: tx.total_installments,
-  };
-}
-
 function CardDetail({
   card,
   hidden,
   position,
 }: Readonly<{ card: CardView; hidden: boolean; position: string }>): ReactElement {
-  const month = monthOf(todayInSaoPaulo());
-  const future = upcomingBills(
-    card.upcoming.map(toTx),
-    card.recent.map(toTx),
-    card.openClosing,
-    month,
-    6,
-  );
   const previous = card.closedBills.filter(({ bill }) => bill.due_date !== card.due).slice(0, 6);
   return (
     <>
@@ -195,8 +173,13 @@ function CardDetail({
         )}
       </Glass>
 
-      {previous.length === 0 && !future.some((entry) => entry.cents > 0) ? null : (
-        <div className="grid grid-cols-2 items-start gap-3">
+      {previous.length === 0 && card.futureBills.length === 0 ? null : (
+        <div
+          className={cn(
+            "grid items-start gap-3",
+            card.futureBills.length === 0 ? "grid-cols-1" : "grid-cols-2",
+          )}
+        >
           <Glass className="flex flex-col gap-2 p-3.5">
             <Label>Faturas anteriores</Label>
             {previous.length === 0 ? <p className="text-xs text-suave">Nenhuma ainda.</p> : null}
@@ -221,23 +204,20 @@ function CardDetail({
               </div>
             ))}
           </Glass>
-          <Glass className="flex flex-col gap-2 p-3.5">
-            <Label>Próximas faturas</Label>
-            {future.some((entry) => entry.cents > 0) ? null : (
-              <p className="text-xs text-suave">Sem parcelas futuras.</p>
-            )}
-            {future
-              .filter((entry) => entry.cents > 0)
-              .map((entry) => (
-                <div key={entry.month} className="flex items-start justify-between gap-1 text-sm">
-                  <span>{monthName(entry.month).slice(0, 3)}</span>
+          {card.futureBills.length === 0 ? null : (
+            <Glass className="flex flex-col gap-2 p-3.5">
+              <Label>Próximas faturas</Label>
+              {card.futureBills.slice(0, 6).map((bill) => (
+                <div key={bill.id} className="flex items-start justify-between gap-1 text-sm">
+                  <span>{monthName(monthOf(bill.due_date)).slice(0, 3)}</span>
                   <span className="flex flex-col items-end">
-                    <Money cents={entry.cents} hidden={hidden} className="text-[13px]" />
-                    <span className="text-[11px] text-suave">Parcelas</span>
+                    <Money cents={bill.total_cents} hidden={hidden} className="text-[13px]" />
+                    <span className="text-[11px] text-suave">vence {shortDate(bill.due_date)}</span>
                   </span>
                 </div>
               ))}
-          </Glass>
+            </Glass>
+          )}
         </div>
       )}
 
