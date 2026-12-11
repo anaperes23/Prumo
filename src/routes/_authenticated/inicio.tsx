@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 
 import { Donut, INFLOW_COLOR, OUTFLOW_COLOR } from "@/components/prumo/charts";
 import { BankBadge, Empty, Label, Money } from "@/components/prumo/ui";
+import { todayInSaoPaulo } from "@/lib/core/dates";
 import { formatCents, formatRatio, formatSignedCents } from "@/lib/core/money";
 import { firstName, personName, useApp } from "@/lib/data/app-context";
 import {
@@ -48,15 +49,21 @@ function Home(): ReactElement {
         : `Olá, ${firstName(app.me.profile.display_name)}`;
   const noBanks = balances.items.length === 0;
   const billsCents = cards.reduce((sum, card) => sum + Math.max(0, card.billCents), 0);
-  const nextDue = cards
-    .filter((card) => card.due !== null)
-    .toSorted((a, b) => (a.due ?? "").localeCompare(b.due ?? ""))[0];
+  // Próximo vencimento sempre no futuro: se o da fatura mostrada já passou, vale o da aberta.
+  const today = todayInSaoPaulo();
+  const nextDueDate =
+    cards
+      .flatMap((card) => [card.due, card.openDue])
+      .filter((due): due is string => due !== null && due >= today)
+      .toSorted()[0] ?? null;
   const label = monthName(month).slice(0, 3);
 
   return (
     <div className="flex flex-col">
       <div className="px-5 pb-4">
-        <h1 className="font-display text-[clamp(1.45rem,6.5vw,1.75rem)] font-semibold">{greeting}</h1>
+        <h1 className="font-display text-[clamp(1.45rem,6.5vw,1.75rem)] font-semibold">
+          {greeting}
+        </h1>
         <p className="mt-1 text-sm text-claro">{updatedLabel(balances.lastUpdate)}</p>
       </div>
 
@@ -173,8 +180,8 @@ function Home(): ReactElement {
                 Total em faturas · {cards.length} {cards.length === 1 ? "cartão" : "cartões"}
               </Label>
               <Money cents={billsCents} hidden={app.hidden} className="text-[19px] font-semibold" />
-              {nextDue === undefined ? null : (
-                <Label>Próximo vencimento {shortDate(nextDue.due)}</Label>
+              {nextDueDate === null ? null : (
+                <Label>Próximo vencimento {shortDate(nextDueDate)}</Label>
               )}
             </div>
             <div aria-hidden="true" className="flex w-[172px] shrink-0 flex-col">

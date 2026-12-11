@@ -88,6 +88,35 @@ export const refreshItem = createServerFn({ method: "POST" })
     }
   });
 
+// Ao abrir o app: pede à Pluggy dados novos de cada banco da pessoa (quando o banco deixa) e
+// já grava o que a Pluggy tem de mais recente. Um banco com problema não atrapalha os outros.
+export const syncMyBanks = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ readonly synced: number }> => {
+    const { data: items } = await context.supabase
+      .from("pluggy_items")
+      .select("id")
+      .eq("user_id", context.userId);
+    const ids = (items ?? []).map((item) => item.id);
+    if (ids.length === 0) {
+      return { synced: 0 };
+    }
+    const pluggy = await import("@/lib/server/pluggy.server");
+    const { syncItem } = await import("@/lib/server/sync.server");
+    const results = await Promise.allSettled(
+      ids.map(async (id) => {
+        // MeuPluggy e alguns bancos não aceitam atualização sob demanda: segue com o que houver.
+        await pluggy.requestItemUpdate(id).catch(() => null);
+        return syncItem(id, "manual", context.userId);
+      }),
+    );
+    return {
+      synced: results.filter(
+        (result) => result.status === "fulfilled" && result.value.status === "synced",
+      ).length,
+    };
+  });
+
 export const disconnectItem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data) => itemSchema.parse(data))

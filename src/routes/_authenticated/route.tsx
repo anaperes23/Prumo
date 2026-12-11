@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect, useLocation } from "@tanstack/react-router";
-import { Suspense } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Suspense, useEffect } from "react";
 import type { ReactElement } from "react";
 
 import { LoadingScreen } from "@/components/app/loading-screen";
@@ -7,6 +8,7 @@ import { AgentBar, AppHeader } from "@/components/prumo/app-header";
 import { BottomNav, Screen } from "@/components/prumo/ui";
 import { supabase } from "@/integrations/supabase/client";
 import { AppProvider } from "@/lib/data/app-context";
+import { syncMyBanks } from "@/lib/data/banks.functions";
 import { meOptions, sharingOptions } from "@/lib/data/queries";
 
 // Telas com o menu de baixo e a barra do agente.
@@ -58,8 +60,34 @@ export const Route = createFileRoute("/_authenticated")({
   component: AppShell,
 });
 
+const SYNC_EVERY_MS = 5 * 60 * 1000;
+
+// Ao entrar no app, busca na Pluggy os dados mais recentes (no máximo a cada 5 min por aparelho)
+// e atualiza as telas quando terminar, sem travar a navegação.
+function useSyncOnEntry(userId: string): void {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    const key = `prumo-sync-${userId}`;
+    const last = Number(localStorage.getItem(key) ?? "0");
+    if (Date.now() - last < SYNC_EVERY_MS) {
+      return;
+    }
+    localStorage.setItem(key, String(Date.now()));
+    const run = async (): Promise<void> => {
+      const result = await syncMyBanks();
+      if (result.synced > 0) {
+        await queryClient.invalidateQueries();
+      }
+    };
+    run().catch(() => {
+      localStorage.removeItem(key);
+    });
+  }, [userId, queryClient]);
+}
+
 function AppShell(): ReactElement {
   const { userId } = Route.useRouteContext();
+  useSyncOnEntry(userId);
   const path = useLocation({ select: (location) => location.pathname });
   const tab = TABS.has(path) || path.startsWith("/gastos/");
   const header = WITH_HEADER.has(path) || path.startsWith("/gastos/");

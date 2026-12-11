@@ -21,8 +21,17 @@ import {
   withClosingDates,
 } from "@/lib/core/cards";
 import { addDays, monthOf, todayInSaoPaulo } from "@/lib/core/dates";
-import type { MonthFlows } from "@/lib/core/flows";
-import { summarizeFlows, toFlowTransaction } from "@/lib/core/flows";
+import type { CategoryId } from "@/lib/core/categories";
+import type { MonthFlows, OutflowGroupId } from "@/lib/core/flows";
+import {
+  outflowCents,
+  outflowChild,
+  outflowGroup,
+  spendingCategory,
+  spendingCents,
+  summarizeFlows,
+  toFlowTransaction,
+} from "@/lib/core/flows";
 import type {
   DailyPoint,
   InvestmentCategoryId,
@@ -388,8 +397,25 @@ function monthEnd(month: string): string {
 }
 
 // Entradas e saídas do mês (Início, Saídas e o fluxo de caixa).
+// Uma transação do mês com o grupo de saída, o rótulo e o valor com que ela entra nas somas.
+export interface OutflowItem {
+  readonly tx: TransactionRow;
+  readonly group: OutflowGroupId;
+  readonly child: string;
+  readonly cents: number;
+}
+
+export interface SpendingItem {
+  readonly tx: TransactionRow;
+  readonly category: CategoryId;
+  readonly cents: number;
+}
+
 export function useMonthFlows(month: string): MonthFlows & {
   readonly transactions: ReadonlyArray<TransactionRow>;
+  // O que está somado em cada tipo de saída e em cada categoria de gasto (para abrir o detalhe).
+  readonly outflowItems: ReadonlyArray<OutflowItem>;
+  readonly spendingItems: ReadonlyArray<SpendingItem>;
 } {
   const owners = useOwners("gastos");
   const { data: items } = useSuspenseQuery(itemsOptions(owners));
@@ -406,13 +432,29 @@ export function useMonthFlows(month: string): MonthFlows & {
   const blocked = blockedItemIds(items);
   const types = new Map(accounts.map((account) => [account.id, account.type]));
   const counted = transactions.filter((tx) => tx.item_id === null || !blocked.has(tx.item_id));
+  const today = todayInSaoPaulo();
+  const visible = counted.filter((tx) => tx.local_date <= today);
+  const outflowItems = visible.flatMap((tx) => {
+    const flow = toFlowTransaction(tx, types);
+    const group = outflowGroup(flow);
+    return group === null
+      ? []
+      : [{ tx, group, child: outflowChild(flow, group).name, cents: outflowCents(flow) }];
+  });
+  const spendingItems = visible.flatMap((tx) => {
+    const flow = toFlowTransaction(tx, types);
+    const cents = spendingCents(flow);
+    return cents === 0 ? [] : [{ tx, category: spendingCategory(flow), cents }];
+  });
   return {
     ...summarizeFlows(
       counted.map((tx) => toFlowTransaction(tx, types)),
       month,
-      todayInSaoPaulo(),
+      today,
     ),
     transactions: counted,
+    outflowItems,
+    spendingItems,
   };
 }
 

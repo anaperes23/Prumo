@@ -78,7 +78,8 @@ describe("entradas e saídas", () => {
     expect(flows.leftCents).toBe(645_000);
     expect(flows.outflows.map((group) => group.id)).toEqual(["faturas", "mes", "aportes"]);
     expect(flows.monthCategories.map((category) => [category.id, category.cents])).toEqual([
-      ["mercado", 15_000],
+      // Compra no cartão (20 mil) + débito na conta (15 mil): gasto do mês por competência.
+      ["mercado", 35_000],
       ["alimentacao", 10_000],
     ]);
   });

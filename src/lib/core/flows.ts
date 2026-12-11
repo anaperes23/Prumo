@@ -47,7 +47,7 @@ export interface MonthFlows {
   readonly leftCents: number;
   readonly inflows: ReadonlyArray<GroupTotal<InflowGroupId>>;
   readonly outflows: ReadonlyArray<GroupTotal<OutflowGroupId>>;
-  // Só os gastos do mês, por categoria (o detalhe do grupo "Gastos do mês").
+  // Gastos do mês por categoria: débitos da conta e compras no cartão (veja spendingCents).
   readonly monthCategories: ReadonlyArray<CategorySlice>;
   // Cada grupo de saída aberto em categorias (a última coluna do fluxo de caixa).
   readonly outflowChildren: ReadonlyArray<FlowChild>;
@@ -208,6 +208,26 @@ export function outflowChild(tx: FlowTransaction, group: OutflowGroupId): ChildL
   return { key, name: categoryName(key) };
 }
 
+// Gasto do mês (por competência): débito da conta que é gasto (grupo "Gastos na conta") e compra no
+// cartão no dia da compra; estorno no cartão abate. Pagamento de fatura, transferência, aporte e
+// empréstimo não são gasto. Assim a lista por categoria soma tudo o que foi consumido no mês, e
+// o detalhe de cada categoria mostra exatamente essas transações.
+export function spendingCents(tx: FlowTransaction): number {
+  if (tx.accountType === "CREDIT") {
+    if (tx.isCardPayment || isSelfTransfer(tx) || tx.categoryId === "pagamento_fatura") {
+      return 0;
+    }
+    return tx.amountCents;
+  }
+  return outflowGroup(tx) === "mes" ? outflowCents(tx) : 0;
+}
+
+// Categoria em que o gasto entra na lista (o que não conta como gasto vai para "Outros").
+export function spendingCategory(tx: FlowTransaction): CategoryId {
+  const id: CategoryId = isCategoryId(tx.categoryId) ? tx.categoryId : "outros";
+  return countsAsSpending(id) ? id : "outros";
+}
+
 function totals<Id extends string>(
   order: ReadonlyArray<{ readonly id: Id; readonly name: string; readonly note: string }>,
   sums: ReadonlyMap<Id, number>,
@@ -246,11 +266,13 @@ export function summarizeFlows(
         name: child.name,
         cents: (children.get(childKey)?.cents ?? 0) + cents,
       });
-      if (out === "mes") {
-        const id: CategoryId = isCategoryId(tx.categoryId) ? tx.categoryId : "outros";
-        const key: CategoryId = countsAsSpending(id) ? id : "outros";
-        categories.set(key, (categories.get(key) ?? 0) + cents);
-      }
+    }
+    const spent = spendingCents(tx);
+    if (spent !== 0) {
+      const key = spendingCategory(tx);
+      categories.set(key, (categories.get(key) ?? 0) + spent);
+    }
+    if (out !== null) {
       continue;
     }
     const incoming = inflowGroup(tx);

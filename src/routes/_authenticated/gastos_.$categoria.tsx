@@ -1,4 +1,4 @@
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
@@ -7,11 +7,9 @@ import type { ReactElement } from "react";
 import { BackBar, Empty, Glass, Label, Money } from "@/components/prumo/ui";
 import type { TransactionRow } from "@/integrations/supabase/types";
 import { CATEGORIES, categoryName } from "@/lib/core/categories";
-import { addMonths, todayInSaoPaulo } from "@/lib/core/dates";
-import { useApp, useOwners } from "@/lib/data/app-context";
-import { transactionsOptions } from "@/lib/data/queries";
+import { useApp } from "@/lib/data/app-context";
 import { recategorize } from "@/lib/data/transactions.functions";
-import { currentMonth, monthYear, shortDate } from "@/lib/data/views";
+import { currentMonth, monthYear, shortDate, useMonthFlows } from "@/lib/data/views";
 
 const searchSchema = z.object({
   mes: z
@@ -30,36 +28,24 @@ export const Route = createFileRoute("/_authenticated/gastos_/$categoria")({
   component: CategoryDetail,
 });
 
-function lastDay(month: string): string {
-  return `${addMonths(month, 1)}-01` > todayInSaoPaulo()
-    ? todayInSaoPaulo()
-    : new Date(Date.parse(`${addMonths(month, 1)}-01T00:00:00Z`) - 86_400_000)
-        .toISOString()
-        .slice(0, 10);
-}
-
 function CategoryDetail(): ReactElement {
   const app = useApp();
   const { categoria } = Route.useParams();
   const { mes = currentMonth() } = Route.useSearch();
-  const owners = useOwners("gastos");
-  const { data } = useSuspenseQuery(
-    transactionsOptions({
-      owners,
-      fromDate: `${mes}-01`,
-      toDate: lastDay(mes),
-      accountIds: null,
-      categoryId: categoria,
-    }),
-  );
-  const today = todayInSaoPaulo();
-  const shown = data.filter((tx) => !tx.is_card_payment && tx.local_date <= today);
+  // As mesmas transações que somam esta categoria na tela Saídas (compras no cartão e débitos).
+  const flows = useMonthFlows(mes);
+  const items = flows.spendingItems.filter((item) => item.category === categoria);
+  const shown = items.map((item) => item.tx);
+  const total = items.reduce((sum, item) => sum + item.cents, 0);
 
   return (
     <div className="flex flex-col">
       <BackBar title={categoryName(categoria)} to="/gastos" />
       <div className="flex flex-col gap-3 px-4">
-        <Label className="px-1">{monthYear(mes)}</Label>
+        <div className="flex items-baseline justify-between px-1">
+          <Label>{monthYear(mes)}</Label>
+          <Money cents={total} hidden={app.hidden} className="text-[17px] font-semibold" />
+        </div>
         {shown.length === 0 ? (
           <Empty title="Nada por aqui" text="Nenhuma transação nesta categoria no mês escolhido." />
         ) : (

@@ -1,15 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { z } from "zod";
+import { useState } from "react";
 import type { ReactElement } from "react";
 
 import { CashFlow, OUTFLOW_COLOR, sliceColor } from "@/components/prumo/charts";
 import { Empty, Glass, Label, Money } from "@/components/prumo/ui";
 import { addMonths } from "@/lib/core/dates";
 import { formatCents } from "@/lib/core/money";
+import type { GroupTotal, OutflowGroupId } from "@/lib/core/flows";
 import { useApp } from "@/lib/data/app-context";
+import { cn } from "@/lib/utils";
+import type { OutflowItem } from "@/lib/data/views";
 import {
   currentMonth,
+  shortDate,
   monthName,
   monthYear,
   useMonthFlows,
@@ -111,22 +116,12 @@ function Spending(): ReactElement {
           <p className="text-sm text-suave">Nenhuma saída neste mês.</p>
         ) : null}
         {flows.outflows.map((group) => (
-          <div
+          <OutflowGroupRow
             key={group.id}
-            className="flex items-center gap-3 border-b border-white/10 py-2.5 last:border-b-0"
-          >
-            <span
-              aria-hidden="true"
-              className="size-3 shrink-0 rounded-full"
-              style={{ background: OUTFLOW_COLOR[group.id] }}
-            />
-            <div className="min-w-0 flex-1">
-              <div className="text-[15px] font-medium">{group.name}</div>
-              <Label>{group.note}</Label>
-            </div>
-            <span className="text-xs text-suave">{Math.round(group.share * 100)}%</span>
-            <Money cents={group.cents} hidden={app.hidden} className="text-[15px] font-semibold" />
-          </div>
+            group={group}
+            items={flows.outflowItems.filter((item) => item.group === group.id)}
+            hidden={app.hidden}
+          />
         ))}
         <p className="pt-2 text-xs text-suave">
           Dinheiro que saiu das suas contas correntes, inclusive o pagamento das faturas. As compras
@@ -143,6 +138,10 @@ function Spending(): ReactElement {
       ) : (
         <section className="flex flex-col gap-2">
           <h2 className="px-1 text-[15px] font-semibold">Gastos do mês por categoria</h2>
+          <p className="px-1 text-xs text-suave">
+            Compras no cartão (no dia da compra) e débitos da conta. Pagamento de fatura,
+            transferências e aportes não entram, para nada contar duas vezes.
+          </p>
           <ul className="flex flex-col gap-2">
             {flows.monthCategories.map((category, index) => (
               <li key={category.id}>
@@ -202,6 +201,77 @@ function Figure({
       <span className={`money truncate font-display text-[15px] font-semibold ${tone}`}>
         {value}
       </span>
+    </div>
+  );
+}
+
+// Tipo de saída que abre no toque e mostra o que está somado nele, agrupado pelo rótulo.
+function OutflowGroupRow({
+  group,
+  items,
+  hidden,
+}: Readonly<{
+  group: GroupTotal<OutflowGroupId>;
+  items: ReadonlyArray<OutflowItem>;
+  hidden: boolean;
+}>): ReactElement {
+  const [open, setOpen] = useState(false);
+  const labels = Array.from(new Set(items.map((item) => item.child)));
+  return (
+    <div className="border-b border-white/10 last:border-b-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen(!open);
+        }}
+        className="flex w-full cursor-pointer items-center gap-3 py-2.5 text-left"
+      >
+        <span
+          aria-hidden="true"
+          className="size-3 shrink-0 rounded-full"
+          style={{ background: OUTFLOW_COLOR[group.id] }}
+        />
+        <div className="min-w-0 flex-1">
+          <div className="text-[15px] font-medium">{group.name}</div>
+          <Label>{group.note}</Label>
+        </div>
+        <span className="text-xs text-suave">{Math.round(group.share * 100)}%</span>
+        <Money cents={group.cents} hidden={hidden} className="text-[15px] font-semibold" />
+        <ChevronDown
+          aria-hidden="true"
+          className={cn("size-4 shrink-0 text-suave transition-transform", open && "rotate-180")}
+        />
+      </button>
+      {open ? (
+        <div className="flex flex-col gap-3 pb-3 pl-6">
+          {labels.map((label) => {
+            const part = items.filter((item) => item.child === label);
+            return (
+              <div key={label} className="flex flex-col gap-1">
+                {labels.length > 1 ? (
+                  <div className="flex justify-between text-xs font-semibold text-claro">
+                    <span>{label}</span>
+                    <Money
+                      cents={part.reduce((sum, item) => sum + item.cents, 0)}
+                      hidden={hidden}
+                    />
+                  </div>
+                ) : null}
+                {part.map((item) => (
+                  <div key={item.tx.id} className="flex items-center justify-between gap-3 text-sm">
+                    <div className="min-w-0">
+                      <div className="truncate">{item.tx.merchant_name ?? item.tx.description}</div>
+                      <Label>{shortDate(item.tx.local_date)}</Label>
+                    </div>
+                    <Money cents={item.cents} hidden={hidden} className="shrink-0" />
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
     </div>
   );
 }
