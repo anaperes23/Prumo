@@ -8,11 +8,26 @@ import { z } from "zod";
 
 import type { Database, TransactionRow } from "@/integrations/supabase/types";
 import type { Bill, CardTransaction } from "@/lib/core/cards";
-import { currentBill, inferClosingDate, lastClosedBill, nextDates } from "@/lib/core/cards";
+import {
+  currentBill,
+  expectedInstallmentsCents,
+  futureInstallments,
+  inferClosingDate,
+  lastClosedBill,
+  nextDates,
+  openBillCents,
+  withClosingDates,
+} from "@/lib/core/cards";
 import type { CategoryId } from "@/lib/core/categories";
 import { CATEGORIES, categoryName, isCategoryId } from "@/lib/core/categories";
-import { addDays, monthOf } from "@/lib/core/dates";
-import { summarizeFlows, toFlowTransaction } from "@/lib/core/flows";
+import { addDays, addMonths, monthOf } from "@/lib/core/dates";
+import type { FlowTransaction } from "@/lib/core/flows";
+import {
+  spendingCategory,
+  spendingCents,
+  summarizeFlows,
+  toFlowTransaction,
+} from "@/lib/core/flows";
 import { investmentCategory, investmentCategoryName } from "@/lib/core/investments";
 import { formatCents } from "@/lib/core/money";
 
@@ -75,7 +90,7 @@ const TOOLS: Array<Anthropic.Beta.BetaTool> = [
   {
     name: "resumo_do_mes",
     description:
-      "Entradas e saídas de um mês nas contas correntes (regime de caixa: o cartão entra quando a fatura é paga), por grupo e por categoria. Use para perguntas sobre quanto entrou, saiu ou sobrou.",
+      "Fluxo de caixa de um mês: quanto já estava nas contas no dia 1º, quanto entrou (salário, Pix, rendimentos…), quanto saiu (faturas pagas, gastos na conta, transferências, aportes…), quanto ficou, e os gastos do mês por categoria (compras no cartão no dia da compra + débitos da conta) com as lojas onde mais se gastou. Use para quanto entrou, saiu, sobrou ou gastou no mês.",
     input_schema: {
       type: "object",
       properties: {
@@ -87,9 +102,50 @@ const TOOLS: Array<Anthropic.Beta.BetaTool> = [
     strict: true,
   },
   {
+    name: "comparar_meses",
+    description:
+      "Compara dois meses: entradas, saídas e gastos por categoria de cada um e a diferença. Use para 'gastei mais que no mês passado? em quê?'.",
+    input_schema: {
+      type: "object",
+      properties: {
+        mes_a: { type: "string", description: "Primeiro mês AAAA-MM (o mais antigo)." },
+        mes_b: {
+          type: "string",
+          description: "Segundo mês AAAA-MM (o mais recente). Vazio = mês atual.",
+        },
+      },
+      required: ["mes_a", "mes_b"],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+  {
+    name: "gastos_detalhados",
+    description:
+      "Gastos de um mês (compras no cartão no dia da compra + débitos da conta) de uma categoria ou de todas: total, maiores lojas e os maiores lançamentos com data. Use para 'quanto gastei com iFood/mercado', 'onde estou gastando mais'.",
+    input_schema: {
+      type: "object",
+      properties: {
+        mes: { type: "string", description: "Mês AAAA-MM. Vazio = mês atual." },
+        categoria: { type: "string", description: "Id da categoria do Prumo. Vazio = todas." },
+        loja: { type: "string", description: "Parte do nome da loja. Vazio = todas." },
+      },
+      required: ["mes", "categoria", "loja"],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+  {
+    name: "gastos_recorrentes",
+    description:
+      "Assinaturas e gastos que se repetem todo mês (streaming, academia, seguros, apps…) nos últimos 4 meses, com valor médio e último lançamento. Use para 'quais assinaturas eu pago', 'onde posso cortar'.",
+    input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
+    strict: true,
+  },
+  {
     name: "faturas_dos_cartoes",
     description:
-      "Para cada cartão: a fatura atual (valor, vencimento, situação), onde mais se gastou nela (por categoria e por loja), parcelas, encargos e a comparação com a fatura anterior. Use para 'por que minha fatura está alta'.",
+      "Para cada cartão: a fatura atual (valor oficial se fechada; se aberta, a previsão = já lançado pelo banco + parcelas que ele lança no fechamento), vencimento, situação, data do lançamento mais recente que chegou, onde mais se gastou (categorias e lojas), parcelas, encargos, comparação com a fatura anterior e as parcelas já previstas para os próximos meses. Use para 'por que minha fatura está alta' e 'quanto vou pagar nos próximos meses'.",
     input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
     strict: true,
   },
@@ -189,10 +245,14 @@ function systemPrompt(agent: "Julia" | "Nick"): string {
       .map((category) => `${category.id}: ${category.name}`)
       .join("; ")}.`,
     "Você não dá recomendação de investimento personalizada (comprar, vender, trocar ativo): pode explicar o que os números mostram.",
+    "Pense como um bom planejador financeiro: cruze as ferramentas quando a pergunta pedir (ex.: fatura + fluxo do mês + recorrentes para dizer se dá para guardar dinheiro), mostre a conta que fez e termine com uma sugestão prática. Fatura aberta é previsão: diga que pode mudar até o fechamento e que compras recentes levam até 24 h para chegar.",
+    "O contexto no começo da mensagem (nome, bancos conectados, última atualização) é do sistema, não da pessoa: use-o para personalizar e para avisar quando um banco está desatualizado ou com problema.",
   ].join("\n");
 }
 
 const monthSchema = z.object({ mes: z.string() });
+const compareSchema = z.object({ mes_a: z.string(), mes_b: z.string() });
+const detailSchema = z.object({ mes: z.string(), categoria: z.string(), loja: z.string() });
 const searchSchema = z.object({
   texto: z.string(),
   categoria: z.string(),
@@ -222,41 +282,237 @@ export interface Context {
 async function accountsOf(ctx: Context) {
   const { data } = await ctx.admin
     .from("accounts")
-    .select("id, type, name, number_last4, balance_cents")
+    .select("id, item_id, type, name, number_last4, balance_cents")
     .eq("user_id", ctx.userId);
   return data ?? [];
 }
 
-async function monthSummary(ctx: Context, month: string): Promise<string> {
+function validMonth(ctx: Context, month: string): string {
+  return /^\d{4}-\d{2}$/u.test(month) ? month : monthOf(ctx.today);
+}
+
+interface MonthData {
+  readonly month: string;
+  readonly rows: ReadonlyArray<TransactionRow>;
+  readonly flows: ReadonlyArray<FlowTransaction>;
+  readonly types: ReadonlyMap<string, string>;
+}
+
+// Lançamentos do mês (até hoje) já no formato das regras de entradas e saídas.
+async function monthData(ctx: Context, month: string): Promise<MonthData> {
   const accounts = await accountsOf(ctx);
-  const end = addDays(`${month === "" ? monthOf(ctx.today) : month}-28`, 4);
-  const start = `${month === "" ? monthOf(ctx.today) : month}-01`;
+  const types = new Map(accounts.map((account) => [account.id, account.type]));
+  const last = addDays(`${addMonths(month, 1)}-01`, -1);
   const { data } = await ctx.admin
     .from("transactions")
-    .select(
-      "local_date, amount_cents, account_id, category_id, pluggy_category, installment_number, is_internal_transfer, is_card_payment, is_manual, status",
-    )
+    .select("*")
     .eq("user_id", ctx.userId)
-    .gte("local_date", start)
-    .lte("local_date", end)
+    .gte("local_date", `${month}-01`)
+    .lte("local_date", last < ctx.today ? last : ctx.today)
     .limit(5000);
-  const types = new Map(accounts.map((account) => [account.id, account.type]));
-  const flows = summarizeFlows(
-    (data ?? []).map((row) => toFlowTransaction(row, types)),
-    start.slice(0, 7),
-    ctx.today,
-  );
+  const rows = data ?? [];
+  return { month, rows, flows: rows.map((row) => toFlowTransaction(row, types)), types };
+}
+
+function spendingOf(
+  data: MonthData,
+): ReadonlyArray<{ row: TransactionRow; cents: number; category: CategoryId }> {
+  return data.rows.flatMap((row, index) => {
+    const flow = data.flows[index];
+    if (flow === undefined) {
+      return [];
+    }
+    const cents = spendingCents(flow);
+    return cents === 0 ? [] : [{ row, cents, category: spendingCategory(flow) }];
+  });
+}
+
+async function openingBalance(ctx: Context, month: string): Promise<number> {
+  const banks = (await accountsOf(ctx)).filter((account) => account.type === "BANK");
+  if (banks.length === 0) {
+    return 0;
+  }
+  const { data } = await ctx.admin
+    .from("transactions")
+    .select("amount_cents")
+    .in(
+      "account_id",
+      banks.map((account) => account.id),
+    )
+    .gte("local_date", `${month}-01`)
+    .lte("local_date", ctx.today)
+    .limit(10_000);
+  const now = banks.reduce((sum, account) => sum + (account.balance_cents ?? 0), 0);
+  return now - (data ?? []).reduce((sum, row) => sum + row.amount_cents, 0);
+}
+
+function summaryOf(data: MonthData, ctx: Context) {
+  const flows = summarizeFlows(data.flows, data.month, ctx.today);
+  return {
+    flows,
+    gastos_por_categoria: flows.monthCategories.map((category) => ({
+      categoria: category.name,
+      valor: money(category.cents),
+      parte: `${String(Math.round(category.share * 100))}%`,
+    })),
+  };
+}
+
+async function monthSummary(ctx: Context, monthInput: string): Promise<string> {
+  const month = validMonth(ctx, monthInput);
+  const [data, opening] = await Promise.all([monthData(ctx, month), openingBalance(ctx, month)]);
+  const { flows, gastos_por_categoria } = summaryOf(data, ctx);
+  const spending = spendingOf(data);
   return JSON.stringify({
-    mes: start.slice(0, 7),
+    mes: month,
+    ja_estava_em_conta_no_dia_1: money(Math.max(0, opening)),
     entrou: money(flows.inCents),
     saiu: money(flows.outCents),
-    sobrou: money(flows.leftCents),
+    ficou_em_conta: money(Math.max(0, opening) + flows.inCents - flows.outCents),
     entradas: flows.inflows.map((group) => ({ grupo: group.name, valor: money(group.cents) })),
     saidas: flows.outflows.map((group) => ({ grupo: group.name, valor: money(group.cents) })),
-    saidas_por_categoria: flows.outflowChildren.map((child) => ({
-      categoria: child.name,
+    saidas_detalhe: flows.outflowChildren.map((child) => ({
+      item: child.name,
       valor: money(child.cents),
     })),
+    gastos_do_mes_total: money(spending.reduce((sum, item) => sum + item.cents, 0)),
+    gastos_por_categoria,
+    maiores_lojas: topBy(
+      spending,
+      (item) => item.row.merchant_name ?? item.row.description,
+      (item) => item.cents,
+      8,
+    ),
+  });
+}
+
+async function compareMonths(ctx: Context, input: z.infer<typeof compareSchema>): Promise<string> {
+  const monthB = validMonth(ctx, input.mes_b);
+  const monthA = /^\d{4}-\d{2}$/u.test(input.mes_a) ? input.mes_a : addMonths(monthB, -1);
+  const [a, b] = await Promise.all([monthData(ctx, monthA), monthData(ctx, monthB)]);
+  const sumA = summaryOf(a, ctx).flows;
+  const sumB = summaryOf(b, ctx).flows;
+  const names = new Set([
+    ...sumA.monthCategories.map((category) => category.id),
+    ...sumB.monthCategories.map((category) => category.id),
+  ]);
+  const centsOf = (list: typeof sumA.monthCategories, id: string): number =>
+    list.find((category) => category.id === id)?.cents ?? 0;
+  return JSON.stringify({
+    observacao:
+      monthB === monthOf(ctx.today)
+        ? `${monthB} ainda está em andamento (até ${ctx.today}).`
+        : null,
+    meses: [monthA, monthB],
+    entrou: [money(sumA.inCents), money(sumB.inCents)],
+    saiu: [money(sumA.outCents), money(sumB.outCents)],
+    gastos_por_categoria: Array.from(names)
+      .map((id) => ({
+        categoria: categoryName(id),
+        antes: centsOf(sumA.monthCategories, id),
+        depois: centsOf(sumB.monthCategories, id),
+      }))
+      .toSorted((x, y) => Math.abs(y.depois - y.antes) - Math.abs(x.depois - x.antes))
+      .map((row) => ({
+        categoria: row.categoria,
+        [monthA]: money(row.antes),
+        [monthB]: money(row.depois),
+        diferenca: money(row.depois - row.antes),
+      })),
+  });
+}
+
+async function spendingDetail(ctx: Context, input: z.infer<typeof detailSchema>): Promise<string> {
+  const month = validMonth(ctx, input.mes);
+  const data = await monthData(ctx, month);
+  const store = input.loja.trim().toLowerCase();
+  const items = spendingOf(data).filter(
+    (item) =>
+      (!isCategoryId(input.categoria) || item.category === input.categoria) &&
+      (store === "" ||
+        `${item.row.merchant_name ?? ""} ${item.row.description}`.toLowerCase().includes(store)),
+  );
+  return JSON.stringify({
+    mes: month,
+    categoria: isCategoryId(input.categoria) ? categoryName(input.categoria) : "todas",
+    total: money(items.reduce((sum, item) => sum + item.cents, 0)),
+    quantidade: items.length,
+    maiores_lojas: topBy(
+      items,
+      (item) => item.row.merchant_name ?? item.row.description,
+      (item) => item.cents,
+      10,
+    ),
+    maiores_lancamentos: items
+      .toSorted((x, y) => y.cents - x.cents)
+      .slice(0, 15)
+      .map((item) => ({
+        data: item.row.local_date,
+        descricao: item.row.merchant_name ?? item.row.description,
+        valor: money(item.cents),
+        categoria: categoryName(item.category),
+      })),
+  });
+}
+
+function merchantKey(row: TransactionRow): string {
+  return (row.merchant_name ?? row.description)
+    .toLowerCase()
+    .replaceAll(/\d+/gu, "")
+    .replaceAll(/[^a-zà-ú ]/gu, " ")
+    .replaceAll(/\s+/gu, " ")
+    .trim();
+}
+
+const RECURRING_MONTHS = 4;
+const MIN_MONTHS = 3;
+
+async function recurring(ctx: Context): Promise<string> {
+  const months = Array.from({ length: RECURRING_MONTHS }, (_, index) =>
+    addMonths(monthOf(ctx.today), index - (RECURRING_MONTHS - 1)),
+  );
+  const all = await Promise.all(months.map((month) => monthData(ctx, month)));
+  const groups = new Map<
+    string,
+    { name: string; months: Set<string>; cents: Array<number>; last: string }
+  >();
+  for (const data of all) {
+    for (const item of spendingOf(data)) {
+      if (item.cents <= 0 || (item.row.total_installments ?? 0) > 1) {
+        continue;
+      }
+      const key = merchantKey(item.row);
+      if (key === "") {
+        continue;
+      }
+      const group = groups.get(key) ?? {
+        name: item.row.merchant_name ?? item.row.description,
+        months: new Set<string>(),
+        cents: [],
+        last: "",
+      };
+      group.months.add(data.month);
+      group.cents.push(item.cents);
+      group.last = item.row.local_date > group.last ? item.row.local_date : group.last;
+      groups.set(key, group);
+    }
+  }
+  const list = Array.from(groups.values())
+    .filter((group) => group.months.size >= MIN_MONTHS)
+    .map((group) => {
+      const perMonth = group.cents.reduce((sum, cents) => sum + cents, 0) / group.months.size;
+      return { group, perMonth };
+    })
+    .toSorted((x, y) => y.perMonth - x.perMonth);
+  return JSON.stringify({
+    meses_analisados: months,
+    recorrentes: list.map(({ group, perMonth }) => ({
+      nome: group.name,
+      meses_em_que_apareceu: group.months.size,
+      media_por_mes: money(Math.round(perMonth)),
+      ultimo_lancamento: group.last,
+    })),
+    total_medio_por_mes: money(Math.round(list.reduce((sum, item) => sum + item.perMonth, 0))),
   });
 }
 
@@ -307,21 +563,24 @@ async function cardBills(ctx: Context): Promise<string> {
       .select("*")
       .in("account_id", ids)
       .gte("local_date", addDays(ctx.today, -150))
-      .lte("local_date", ctx.today)
-      .limit(3000),
+      .limit(5000),
   ]);
   const cards = accounts.map((account) => {
-    const bills: Array<Bill> = (billRows ?? [])
-      .filter((bill) => bill.account_id === account.id)
-      .map((bill) => ({
-        id: bill.id,
-        dueDate: bill.due_date,
-        closingDate: bill.closing_date,
-        totalCents: bill.total_cents,
-        paid: bill.paid,
-      }));
-    const own = (txRows ?? []).filter((tx) => tx.account_id === account.id);
-    const cardTx = own.map((tx) => toCardTx(tx));
+    const all = (txRows ?? []).filter((tx) => tx.account_id === account.id);
+    const cardTx = all.map((tx) => toCardTx(tx));
+    const bills: ReadonlyArray<Bill> = withClosingDates(
+      (billRows ?? [])
+        .filter((bill) => bill.account_id === account.id)
+        .map((bill) => ({
+          id: bill.id,
+          dueDate: bill.due_date,
+          closingDate: bill.closing_date,
+          totalCents: bill.total_cents,
+          paid: bill.paid,
+        })),
+      cardTx,
+    );
+    const own = all.filter((tx) => tx.local_date <= ctx.today);
     const dates = nextDates(bills, ctx.today, null);
     const last = lastClosedBill(bills, ctx.today);
     const lastClosing = last === null ? null : inferClosingDate(last);
@@ -331,7 +590,9 @@ async function cardBills(ctx: Context): Promise<string> {
         tx.amount_cents > 0 &&
         (lastClosing === null || tx.local_date > lastClosing),
     );
-    const openCents = openTx.reduce((sum, tx) => sum + tx.amount_cents, 0);
+    const postedCents = openBillCents(cardTx, bills, ctx.today, dates.closing);
+    const expectedCents = expectedInstallmentsCents(cardTx, bills, ctx.today);
+    const openCents = postedCents + expectedCents;
     const shown = currentBill(bills, cardTx, ctx.today, {
       cents: openCents,
       closing: dates.closing,
@@ -365,8 +626,18 @@ async function cardBills(ctx: Context): Promise<string> {
         valor: money(shown.cents),
         vence: shown.due,
         fecha: shown.closing,
-        situacao: shown.status,
+        situacao: shown.status === "aberta" ? "aberta (previsão)" : shown.status,
+        ja_lancado_pelo_banco: shown.status === "aberta" ? money(postedCents) : null,
+        parcelas_que_entram_no_fechamento: shown.status === "aberta" ? money(expectedCents) : null,
       },
+      lancamentos_ate:
+        own
+          .map((tx) => tx.local_date)
+          .toSorted()
+          .at(-1) ?? null,
+      proximas_parcelas: futureInstallments(cardTx, monthOf(ctx.today), 3)
+        .filter((month) => month.cents > 0)
+        .map((month) => ({ mes: month.month, valor: money(month.cents) })),
       fatura_anterior:
         previousBill === null
           ? null
@@ -559,15 +830,26 @@ function proposeReminder(ctx: Context, input: z.infer<typeof reminderSchema>): s
 }
 
 // Exportada para conferir as ferramentas sem chamar a IA.
-export function runTool(ctx: Context, call: Anthropic.Beta.BetaToolUseBlock): Promise<string> | string {
+export function runTool(
+  ctx: Context,
+  call: Anthropic.Beta.BetaToolUseBlock,
+): Promise<string> | string {
   const input = call.input;
   switch (call.name) {
     case "resumo_do_mes": {
       const parsed = monthSchema.safeParse(input);
-      return parsed.success
-        ? monthSummary(ctx, /^\d{4}-\d{2}$/u.test(parsed.data.mes) ? parsed.data.mes : "")
-        : "Entrada inválida.";
+      return parsed.success ? monthSummary(ctx, parsed.data.mes) : "Entrada inválida.";
     }
+    case "comparar_meses": {
+      const parsed = compareSchema.safeParse(input);
+      return parsed.success ? compareMonths(ctx, parsed.data) : "Entrada inválida.";
+    }
+    case "gastos_detalhados": {
+      const parsed = detailSchema.safeParse(input);
+      return parsed.success ? spendingDetail(ctx, parsed.data) : "Entrada inválida.";
+    }
+    case "gastos_recorrentes":
+      return recurring(ctx);
     case "faturas_dos_cartoes":
       return cardBills(ctx);
     case "buscar_lancamentos": {
@@ -618,10 +900,14 @@ export function askAgent(
     workspace === "" ? {} : { defaultHeaders: { "anthropic-workspace-id": workspace } },
   );
   const ctx: Context = { admin, userId, today, proposal: null };
-  const messages: Array<Anthropic.Beta.BetaMessageParam> = [
-    ...history.map((turn) => ({ role: turn.role, content: turn.content })),
-    { role: "user", content: `Hoje é ${today}.\n\n${text}` },
-  ];
+  const effort = ANALYSIS.test(text) ? "high" : "medium";
+  const messages: Array<Anthropic.Beta.BetaMessageParam> = history.map((turn) => ({
+    role: turn.role,
+    content: turn.content,
+  }));
+  const start = async (): Promise<void> => {
+    messages.push({ role: "user", content: `${await contextOf(ctx)}\n\n${text}` });
+  };
   const step = async (round: number): Promise<AiReply> => {
     if (round >= MAX_ROUNDS) {
       return {
@@ -635,7 +921,8 @@ export function askAgent(
       max_tokens: 16_000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      output_config: { effort: "medium" },
+      thinking: { type: "adaptive" },
+      output_config: { effort },
       cache_control: { type: "ephemeral" },
       system: systemPrompt(agent),
       tools: TOOLS,
@@ -677,5 +964,37 @@ export function askAgent(
     messages.push({ role: "user", content: results });
     return step(round + 1);
   };
-  return step(0);
+  return start().then(() => step(0));
+}
+
+// Pergunta que pede análise (planejar, decidir, comparar): a Julia pensa mais antes de responder.
+const ANALYSIS =
+  /consigo|devo|vale a pena|planej|econom|guardar|poupar|quitar|reserva|meta|comparar|compara|por que|porque|analis|melhor|pior|cortar|reduzir|sobrar|dívida|divida|orçamento|orcamento/iu;
+
+// O que a Julia já sabe ao começar: nome, data e cada banco conectado com a última atualização.
+async function contextOf(ctx: Context): Promise<string> {
+  const [{ data: profile }, { data: items }, accounts] = await Promise.all([
+    ctx.admin.from("profiles").select("display_name").eq("user_id", ctx.userId).maybeSingle(),
+    ctx.admin
+      .from("pluggy_items")
+      .select("id, connector_name, status, last_updated_at")
+      .eq("user_id", ctx.userId),
+    accountsOf(ctx),
+  ]);
+  const banks = (items ?? []).map((item) => {
+    const names = accounts
+      .filter((account) => account.item_id === item.id)
+      .map((account) =>
+        `${account.type === "CREDIT" ? "cartão" : "conta"} ${account.name ?? ""} ${account.number_last4 ?? ""}`.trim(),
+      );
+    return `- ${item.connector_name ?? "Banco"} (${item.status ?? "?"}, atualizado em ${item.last_updated_at?.slice(0, 16).replace("T", " ") ?? "nunca"}): ${names.join("; ") || "sem contas"}`;
+  });
+  return [
+    "[Contexto do sistema]",
+    `Hoje é ${ctx.today}. Pessoa: ${profile?.display_name ?? "sem nome"}.`,
+    banks.length === 0
+      ? "Nenhum banco conectado ainda."
+      : `Bancos conectados:\n${banks.join("\n")}`,
+    "[Mensagem da pessoa]",
+  ].join("\n");
 }
