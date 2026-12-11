@@ -41,10 +41,14 @@ export const Route = createFileRoute("/_authenticated")({
     return { userId: data.user.id };
   },
   loader: async ({ context }) => {
-    const [me] = await Promise.all([
-      context.queryClient.query(meOptions(context.userId)),
-      context.queryClient.query(sharingOptions(context.userId)),
-    ]);
+    const me = await context.queryClient.query(meOptions(context.userId)).catch(async () => {
+      // Login sem perfil (conta apagada ou cadastro quebrado): sai e volta para a primeira tela,
+      // onde a pessoa escolhe criar conta ou entrar.
+      await supabase.auth.signOut();
+      context.queryClient.clear();
+      throw redirect({ to: "/", replace: true });
+    });
+    await context.queryClient.query(sharingOptions(context.userId));
     // Cadastro incompleto (inclusive contas antigas) volta para o passo que falta.
     if (me.profile.onboarding_completed_at === null) {
       throw redirect({ to: "/cadastro" });

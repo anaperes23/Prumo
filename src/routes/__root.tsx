@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { PROFILE_MISSING } from "@/lib/data/queries";
 import { createAuthSync, EMAIL_CONFIRMATION_PATH, shouldOpenAppAfterAuth } from "@/lib/auth-sync";
 
 import appCss from "../styles.css?url";
@@ -45,6 +46,11 @@ const STALE_BUILD =
 const RELOAD_KEY = "prumo-recarregou";
 const errorSchema = z.object({ message: z.string() });
 
+async function leaveWithoutProfile(): Promise<void> {
+  await supabase.auth.signOut();
+  window.location.replace("/");
+}
+
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
@@ -55,6 +61,12 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const detail = parsed.success ? parsed.data.message : "";
   // Depois de uma publicação nova, a aba aberta pede arquivos da versão antiga, que não existem
   // mais. Recarrega uma vez para pegar a versão nova em vez de mostrar erro.
+  // Login sem perfil: sai da conta e volta para a primeira tela (criar conta ou entrar).
+  useEffect(() => {
+    if (detail === PROFILE_MISSING) {
+      void leaveWithoutProfile();
+    }
+  }, [detail]);
   useEffect(() => {
     if (STALE_BUILD.test(detail) && sessionStorage.getItem(RELOAD_KEY) === null) {
       sessionStorage.setItem(RELOAD_KEY, "1");

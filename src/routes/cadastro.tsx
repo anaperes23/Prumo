@@ -331,6 +331,10 @@ function SignUp(): ReactElement {
     return filled[step] && !valid() ? FORMAT_PROBLEM[step] : "";
   }
 
+  if (me.isError) {
+    return <ProfileMissing />;
+  }
+
   if (!session.ready || (signedIn && !resumed)) {
     return <Screen nav={false}>{null}</Screen>;
   }
@@ -597,4 +601,19 @@ function StepBody({
       {children}
     </div>
   );
+}
+
+// Login sem perfil no meio do cadastro: sai da conta e volta para a primeira tela do app.
+function ProfileMissing(): ReactElement {
+  const navigate = Route.useNavigate();
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    async function leave(): Promise<void> {
+      await supabase.auth.signOut();
+      queryClient.clear();
+      await navigate({ to: "/", replace: true });
+    }
+    void leave();
+  }, [navigate, queryClient]);
+  return <LoadingScreen />;
 }

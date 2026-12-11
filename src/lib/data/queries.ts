@@ -36,6 +36,9 @@ async function rows<T>(
   return data ?? [];
 }
 
+// Mensagem do erro de login sem perfil (conta apagada ou cadastro quebrado).
+export const PROFILE_MISSING = "Perfil não encontrado.";
+
 export function meOptions(userId: string): Lookup<Me> {
   return {
     queryKey: ["me", userId],
@@ -46,7 +49,7 @@ export function meOptions(userId: string): Lookup<Me> {
         .eq("user_id", userId)
         .single();
       if (error !== null) {
-        throw new Error("Perfil não encontrado.");
+        throw new Error(PROFILE_MISSING);
       }
       const consents = await rows(
         supabase.from("consents").select("type").eq("user_id", userId).is("revoked_at", null),
