@@ -14,6 +14,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
+import { AgentAvatar } from "@/components/prumo/agent-avatar";
 import { agentName } from "@/components/prumo/app-header";
 import { Problem } from "@/components/prumo/ui";
 import { categoryName } from "@/lib/core/categories";
@@ -127,12 +128,7 @@ function Conversation(): ReactElement {
           Início
         </Link>
         <div className="flex items-center gap-4">
-          <span
-            aria-hidden="true"
-            className="grid size-[72px] shrink-0 place-items-center rounded-full bg-linear-to-br from-violeta to-lilas font-display text-3xl font-bold text-white ring-[3px] ring-lima"
-          >
-            {name.charAt(0)}
-          </span>
+          <AgentAvatar name={name} className="size-[72px] text-3xl ring-[3px] ring-lima" />
           <div className="min-w-0">
             <h1 className="font-display text-[2rem] leading-tight font-semibold">
               Peça {name === "Nick" ? "ao Nick" : "à Julia"}

@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Bell, Sparkles } from "lucide-react";
 import type { ReactElement } from "react";
 
+import { AgentAvatar } from "@/components/prumo/agent-avatar";
 import { ScopeSwitcher } from "@/components/prumo/scope-switcher";
 import { Initial, TopTabs } from "@/components/prumo/ui";
 import { todayInSaoPaulo } from "@/lib/core/dates";
@@ -57,9 +58,7 @@ export function AgentBar(): ReactElement {
       aria-label={`Converse com ${who}, assistente com IA`}
       className="fixed inset-x-4 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.75rem)] z-40 mx-auto flex h-14 max-w-[428px] items-center gap-3 rounded-full border border-lima/50 bg-linear-to-r from-violeta to-lilas pr-1.5 pl-1.5 text-white shadow-[0_10px_30px_color-mix(in_oklab,var(--violeta)_55%,transparent)]"
     >
-      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-tinta font-display text-base font-bold text-lima">
-        {name.charAt(0)}
-      </span>
+      <AgentAvatar name={name} className="size-11 text-base ring-2 ring-lima" />
       <span className="flex min-w-0 flex-1 flex-col leading-tight">
         <span className="flex items-center gap-1.5 text-[15px] font-semibold">
           Converse com {who}
