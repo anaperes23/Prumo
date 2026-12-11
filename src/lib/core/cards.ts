@@ -19,6 +19,8 @@ export interface Bill {
   readonly totalCents: number;
   // O que o banco informa sobre o pagamento, quando informa.
   readonly paid?: boolean | null;
+  // Fechamento deduzido da última compra da fatura: compras sem fatura no mesmo dia são da aberta.
+  readonly closingFromPurchases?: boolean;
 }
 
 // aberta: recebendo compras. fechada: já fechou e ainda não venceu, sem pagamento visto.
@@ -46,7 +48,7 @@ export function withClosingDates(
         (latest, tx) => (latest === null || tx.localDate > latest ? tx.localDate : latest),
         null,
       );
-    return last === null ? bill : { ...bill, closingDate: last };
+    return last === null ? bill : { ...bill, closingDate: last, closingFromPurchases: true };
   });
 }
 
@@ -121,6 +123,7 @@ export function openBillCents(
 ): number {
   const last = lastClosedBill(bills, today);
   const from = last === null ? null : inferClosingDate(last);
+  const sameDayOpen = last?.closingFromPurchases === true;
   const closedIds = new Set(
     bills.flatMap((bill) => (inferClosingDate(bill) <= today ? [bill.id] : [])),
   );
@@ -129,7 +132,9 @@ export function openBillCents(
       (tx) =>
         !tx.isCardPayment &&
         (until === null || tx.localDate <= until) &&
-        (tx.billId === null ? from === null || tx.localDate > from : !closedIds.has(tx.billId)),
+        (tx.billId === null
+          ? from === null || tx.localDate > from || (sameDayOpen && tx.localDate === from)
+          : !closedIds.has(tx.billId)),
     )
     .reduce((sum, tx) => sum + tx.amountCents, 0);
 }
