@@ -16,6 +16,7 @@ import { createAuthSync, EMAIL_CONFIRMATION_PATH, shouldOpenAppAfterAuth } from 
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { z } from "zod";
 
 function NotFoundComponent() {
   return (
@@ -39,12 +40,27 @@ function NotFoundComponent() {
   );
 }
 
+const STALE_BUILD =
+  /dynamically imported module|Importing a module script failed|Loading chunk|Failed to fetch/iu;
+const RELOAD_KEY = "prumo-recarregou";
+const errorSchema = z.object({ message: z.string() });
+
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
+  const parsed = errorSchema.safeParse(error);
+  const detail = parsed.success ? parsed.data.message : "";
+  // Depois de uma publicação nova, a aba aberta pede arquivos da versão antiga, que não existem
+  // mais. Recarrega uma vez para pegar a versão nova em vez de mostrar erro.
+  useEffect(() => {
+    if (STALE_BUILD.test(detail) && sessionStorage.getItem(RELOAD_KEY) === null) {
+      sessionStorage.setItem(RELOAD_KEY, "1");
+      window.location.reload();
+    }
+  }, [detail]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -55,6 +71,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <p className="mt-2 text-sm text-muted-foreground">
           Algo deu errado do nosso lado. Tente de novo ou volte ao início.
         </p>
+        {detail === "" ? null : (
+          <p className="mt-2 text-xs break-words text-muted-foreground/70">Detalhe: {detail}</p>
+        )}
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
