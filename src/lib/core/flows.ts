@@ -14,8 +14,6 @@ export interface FlowTransaction {
   readonly pluggyCategory: string | null;
   readonly installmentNumber: number | null;
   readonly isInternalTransfer: boolean;
-  // Conta de origem; serve para casar uma transferência entre contas da pessoa com a outra ponta.
-  readonly accountId?: string | null;
   readonly isCardPayment: boolean;
   readonly isManual: boolean;
   readonly status: "PENDING" | "POSTED";
@@ -64,7 +62,7 @@ export const OUTFLOW_GROUPS: ReadonlyArray<{
   { id: "encargos", name: "Encargos", note: "IOF, juros, tarifas e impostos" },
   { id: "aportes", name: "Aportes", note: "Dinheiro que foi para investimentos" },
   { id: "transferencias", name: "Pix e transferências", note: "Enviados para outras pessoas" },
-  { id: "propria", name: "Para outras contas suas", note: "Contas suas que não estão conectadas" },
+  { id: "propria", name: "Para outras contas suas", note: "Transferências entre suas contas" },
 ];
 
 export const INFLOW_GROUPS: ReadonlyArray<{
@@ -72,7 +70,7 @@ export const INFLOW_GROUPS: ReadonlyArray<{
   readonly name: string;
   readonly note: string;
 }> = [
-  { id: "propria", name: "De outras contas suas", note: "Contas suas que não estão conectadas" },
+  { id: "propria", name: "De outras contas suas", note: "Transferências entre suas contas" },
   { id: "salario", name: "Salário", note: "Salário e renda fixa" },
   { id: "pix", name: "Pix e transferências", note: "Recebidos de outras pessoas" },
   { id: "rendimentos", name: "Rendimentos", note: "Juros e resgates de investimentos" },
@@ -97,40 +95,10 @@ export function isSelfTransfer(tx: FlowTransaction): boolean {
   return tx.isInternalTransfer || plain(tx.pluggyCategory) === "same person transfer";
 }
 
-// Entre duas contas conectadas a transferência some (sai de uma e entra na outra). Quando a outra
-// conta não está no Prumo, ela é dinheiro que entrou ou saiu de verdade: vira "De/Para outras
-// contas suas". summarizeFlows tira os pares casados antes de chegar aqui.
+// Transferências entre contas da pessoa contam como entrada e saída ("De/Para outras contas
+// suas"), como ela pediu: o que entra numa conta e sai de outra aparece dos dois lados.
 function ignored(tx: FlowTransaction): boolean {
   return tx.isCardPayment && tx.accountType === "CREDIT";
-}
-
-const PAIR_DAYS = 3;
-
-function dayNumber(iso: string): number {
-  return Date.parse(`${iso}T12:00:00Z`) / 86_400_000;
-}
-
-// Índices das transferências entre contas da pessoa que têm a outra ponta numa conta conectada.
-export function matchedSelfTransfers(rows: ReadonlyArray<FlowTransaction>): ReadonlySet<number> {
-  const matched = new Set<number>();
-  rows.forEach((tx, index) => {
-    if (matched.has(index) || !isSelfTransfer(tx) || tx.amountCents <= 0) {
-      return;
-    }
-    const other = rows.findIndex(
-      (candidate, position) =>
-        !matched.has(position) &&
-        position !== index &&
-        candidate.amountCents === -tx.amountCents &&
-        (candidate.accountId ?? null) !== (tx.accountId ?? null) &&
-        Math.abs(dayNumber(candidate.localDate) - dayNumber(tx.localDate)) <= PAIR_DAYS,
-    );
-    if (other >= 0) {
-      matched.add(index);
-      matched.add(other);
-    }
-  });
-  return matched;
 }
 
 // Grupo de saída de uma transação; null quando ela não é saída (entrada, pagamento de fatura…).
@@ -217,11 +185,7 @@ export function summarizeFlows(
   const inMonth = rows.filter(
     (tx) => monthOf(tx.localDate) === month && (today === null || tx.localDate <= today),
   );
-  const paired = matchedSelfTransfers(inMonth);
-  for (const [index, tx] of inMonth.entries()) {
-    if (paired.has(index)) {
-      continue;
-    }
+  for (const tx of inMonth) {
     const out = outflowGroup(tx);
     if (out !== null) {
       const cents = outflowCents(tx);
@@ -293,7 +257,6 @@ export function toFlowTransaction(
     pluggyCategory: row.pluggy_category,
     installmentNumber: row.installment_number,
     isInternalTransfer: row.is_internal_transfer,
-    accountId: row.account_id,
     isCardPayment: row.is_card_payment,
     isManual: row.is_manual,
     status: row.status === "PENDING" ? "PENDING" : "POSTED",

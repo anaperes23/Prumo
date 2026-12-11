@@ -243,30 +243,16 @@ describe("bancos", () => {
 });
 
 describe("saídas do mês com dados reais", () => {
-  it("conta débito pendente e deixa de fora data futura e transferência entre contas", () => {
+  it("conta débito pendente e transferência entre contas, e deixa de fora data futura", () => {
     const flows = summarizeFlows(
       [
         tx({ accountType: "BANK", amountCents: -5000, status: "PENDING", localDate: "2026-12-06" }),
         tx({ accountType: "BANK", amountCents: -9000, localDate: "2026-12-31" }),
         tx({ amountCents: 7000, status: "PENDING", localDate: "2026-12-06" }),
-        // Par entre duas contas conectadas: some dos dois lados.
+        // Transferência entre contas dela conta dos dois lados.
+        tx({ accountType: "BANK", amountCents: -70_000, pluggyCategory: "Same person transfer" }),
         tx({
           accountType: "BANK",
-          accountId: "itau",
-          amountCents: -70_000,
-          pluggyCategory: "Same person transfer",
-        }),
-        tx({
-          accountType: "BANK",
-          accountId: "inter",
-          amountCents: 70_000,
-          localDate: "2026-12-06",
-          pluggyCategory: "Same person transfer",
-        }),
-        // Pix de uma conta dela que não está no Prumo: é dinheiro que entrou.
-        tx({
-          accountType: "BANK",
-          accountId: "itau",
           amountCents: 300_000,
           pluggyCategory: "Same person transfer",
         }),
@@ -274,7 +260,7 @@ describe("saídas do mês com dados reais", () => {
       "2026-12",
       "2026-12-10",
     );
-    expect(flows.outCents).toBe(5000);
+    expect(flows.outCents).toBe(75_000);
     expect(flows.inCents).toBe(300_000);
     expect(flows.inflows[0]?.id).toBe("propria");
   });
