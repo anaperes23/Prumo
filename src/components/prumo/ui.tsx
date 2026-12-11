@@ -1,11 +1,13 @@
 // Peças do design Prumo: fundo tinta com vidro suave, lima para ação, coral para alerta.
 import { Link, useLocation } from "@tanstack/react-router";
 import { ArrowLeft, Building2, ChartColumn, House, UserRound } from "lucide-react";
+import { useState } from "react";
 import type { ButtonHTMLAttributes, ReactElement, ReactNode } from "react";
 
 import type { BankBrand } from "@/lib/core/banks";
 import { fallbackShort } from "@/lib/core/banks";
 import { showCents } from "@/lib/core/money";
+import { bankLogo } from "@/lib/images";
 import { cn } from "@/lib/utils";
 
 export function Screen({
@@ -263,18 +265,36 @@ export function BankBadge({
   size?: "xs" | "md";
   ring?: boolean;
 }>): ReactElement {
+  // Logo do banco no banco de imagens (public/imagens/bancos/<id>.png); sem o arquivo, a sigla.
+  const [missing, setMissing] = useState(false);
+  const logo = bank === null || missing ? null : bankLogo(bank.id);
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "grid shrink-0 place-items-center rounded-full font-bold",
+        "grid shrink-0 place-items-center overflow-hidden rounded-full font-bold",
         size === "xs" ? "size-5 text-[8px]" : "size-10 text-[13px]",
         ring && "border-2 border-tinta/60",
         bank === null && "bg-lilas text-tinta",
       )}
       style={bank === null ? undefined : { background: bank.color, color: bank.ink }}
     >
-      {bank === null ? fallbackShort(name) : bank.short}
+      {logo === null ? (
+        bank === null ? (
+          fallbackShort(name)
+        ) : (
+          bank.short
+        )
+      ) : (
+        <img
+          src={logo}
+          alt=""
+          className="size-full object-cover"
+          onError={() => {
+            setMissing(true);
+          }}
+        />
+      )}
     </span>
   );
 }
