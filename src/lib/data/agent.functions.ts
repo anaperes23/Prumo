@@ -12,6 +12,7 @@ import { categoryName } from "@/lib/core/categories";
 import { addDays, monthOf, todayInSaoPaulo } from "@/lib/core/dates";
 import { outflowCents, outflowGroup, summarizeFlows, toFlowTransaction } from "@/lib/core/flows";
 import { formatCents } from "@/lib/core/money";
+import type { HistoryTurn } from "@/lib/server/agent-ai.server";
 
 const sendSchema = z.object({ text: z.string().trim().min(1).max(500) });
 const decideSchema = z.object({
@@ -286,6 +287,39 @@ async function reply(
   }
 }
 
+// Com ANTHROPIC_API_KEY no .env o agente usa IA (Claude); sem ela, ou se a IA falhar, usa as regras.
+async function answerWithAi(
+  admin: Admin,
+  userId: string,
+  agent: "nick" | "julia",
+  past: ReadonlyArray<{ readonly role: string; readonly content: string }>,
+  text: string,
+  today: string,
+): Promise<Reply> {
+  const ai = await import("@/lib/server/agent-ai.server");
+  if (ai.aiReady()) {
+    try {
+      const history = past.flatMap((turn): Array<HistoryTurn> => {
+        if (turn.role === "user") {
+          return [{ role: "user", content: turn.content }];
+        }
+        return turn.role === "assistant" ? [{ role: "assistant", content: turn.content }] : [];
+      });
+      return await ai.askAgent(
+        admin,
+        userId,
+        agent === "nick" ? "Nick" : "Julia",
+        history,
+        text,
+        today,
+      );
+    } catch {
+      // Sem conexão com a IA agora: segue com as regras.
+    }
+  }
+  return reply(admin, userId, interpret(text, today), today);
+}
+
 async function agentOf(admin: Admin, userId: string): Promise<"nick" | "julia"> {
   const { data } = await admin.from("profiles").select("agent").eq("user_id", userId).maybeSingle();
   return data?.agent === "nick" ? "nick" : "julia";
@@ -298,6 +332,14 @@ export const sendToAgent = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const agent = await agentOf(supabaseAdmin, context.userId);
     const today = todayInSaoPaulo();
+    const { data: past } = await supabaseAdmin
+      .from("agent_messages")
+      .select("role, content")
+      .eq("user_id", context.userId)
+      .eq("channel", "app")
+      .in("role", ["user", "assistant"])
+      .order("created_at", { ascending: false })
+      .limit(20);
     const { error } = await supabaseAdmin.from("agent_messages").insert({
       user_id: context.userId,
       agent,
@@ -308,7 +350,14 @@ export const sendToAgent = createServerFn({ method: "POST" })
     if (error !== null) {
       return { ok: false };
     }
-    const answerTo = await reply(supabaseAdmin, context.userId, interpret(data.text, today), today);
+    const answerTo = await answerWithAi(
+      supabaseAdmin,
+      context.userId,
+      agent,
+      (past ?? []).toReversed(),
+      data.text,
+      today,
+    );
     await supabaseAdmin.from("agent_messages").insert({
       user_id: context.userId,
       agent,

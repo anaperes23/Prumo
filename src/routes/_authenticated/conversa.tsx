@@ -1,6 +1,6 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Bell, CircleHelp, Pencil, Tag } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bell, CircleHelp, Pencil, Tag, TrendingDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
@@ -25,7 +25,16 @@ const SHORTCUTS = [
   { label: "Anotar", icon: Pencil, example: "Gastei 45 no mercado" },
   { label: "Categorizar", icon: Tag, example: "Muda a compra da Amazon para lazer" },
   { label: "Lembrete", icon: Bell, example: "Me lembra do aluguel todo dia 10" },
-  { label: "Dúvida", icon: CircleHelp, example: "Quanto gastei com mercado este mês?" },
+  {
+    label: "Fatura",
+    icon: CircleHelp,
+    example: "Por que minha fatura atual está tão alta? Onde gastei mais?",
+  },
+  {
+    label: "Investimentos",
+    icon: TrendingDown,
+    example: "Me fale dos meus investimentos: o que está caindo na carteira?",
+  },
 ] as const;
 
 function Conversation(): ReactElement {

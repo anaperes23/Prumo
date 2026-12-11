@@ -291,11 +291,11 @@ export function finalCategory(
 const DESCRIPTION_RULES: ReadonlyArray<readonly [CategoryId, RegExp]> = [
   [
     "impostos",
-    /(^|[^a-z])iof([^a-z]|$)|juros (de )?(rotativo|parcelamento|financiamento)|encargos/u,
+    /(^|[^a-z])iof([^a-z]|$)|juros (de )?(rotativo|parcelamento|parcelado|financiamento)|juros parcelado|encargos/u,
   ],
   [
     "emprestimos",
-    /parcela de refinan|refinanciamento de fatura|parcelamento de fatura|parc(ela)? (do )?parcelamento/u,
+    /parcela de refinan|refinanciamento de fatura|parcelamento de fatura|parc(ela)? fat(ura)?( |$)|parc(ela)? (do )?parcelamento/u,
   ],
   [
     "pagamento_fatura",
