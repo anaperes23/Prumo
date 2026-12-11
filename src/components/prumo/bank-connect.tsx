@@ -30,6 +30,9 @@ export function connectProblem(error: ConnectError): string {
 export interface BankConnect {
   readonly open: (itemId: string | null) => void;
   readonly pending: boolean;
+  // Banco conectado no widget e o app registrando: a tela mostra o carregamento até ir para
+  // "Sincronizando".
+  readonly finishing: boolean;
   readonly problem: string;
 }
 
@@ -41,15 +44,25 @@ export function useBankConnect(): BankConnect {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState("");
+  const [finishing, setFinishing] = useState(false);
 
   async function finishConnect(id: string): Promise<void> {
-    const result = await registerItem({ data: { itemId: id } });
-    await queryClient.invalidateQueries();
-    if (result.status === "refused") {
-      setProblem("Esse banco não pôde ser ligado à sua conta.");
-      return;
+    setFinishing(true);
+    try {
+      const result = await registerItem({ data: { itemId: id } });
+      await queryClient.invalidateQueries();
+      if (result.status === "refused") {
+        setProblem("Esse banco não pôde ser ligado à sua conta.");
+        return;
+      }
+      await navigate({ to: "/sincronizando/$itemId", params: { itemId: id } });
+    } catch {
+      setProblem(
+        "O banco foi conectado, mas não deu para abrir a sincronização. Atualize a página.",
+      );
+    } finally {
+      setFinishing(false);
     }
-    await navigate({ to: "/sincronizando/$itemId", params: { itemId: id } });
   }
 
   async function start(itemId: string | null): Promise<void> {
@@ -99,6 +112,7 @@ export function useBankConnect(): BankConnect {
       });
     },
     pending,
+    finishing,
     problem,
   };
 }

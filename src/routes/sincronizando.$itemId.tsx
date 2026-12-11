@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { LoadingScreen } from "@/components/app/loading-screen";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Check, Loader2, X } from "lucide-react";
 import type { ReactElement } from "react";
@@ -122,7 +123,9 @@ function Syncing(): ReactElement {
             color={row?.connector_color ?? null}
           />
         )}
-        <h1 className="font-display text-[clamp(1.45rem,6.5vw,1.75rem)] font-semibold">{name} conectado</h1>
+        <h1 className="font-display text-[clamp(1.45rem,6.5vw,1.75rem)] font-semibold">
+          {name} conectado
+        </h1>
         <p className="text-sm text-claro">
           Estamos trazendo seus dados. Pode seguir para o app, a gente avisa quando terminar.
         </p>
@@ -163,6 +166,7 @@ function Syncing(): ReactElement {
         Pelo Open Finance, algumas transações podem levar até 24 h para aparecer.
       </p>
       <Problem text={connect.problem} />
+      {connect.finishing ? <LoadingScreen /> : null}
       <div className="mt-auto flex flex-col gap-3">
         <Button
           onClick={() => {

@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { LoadingScreen } from "@/components/app/loading-screen";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactElement } from "react";
@@ -61,6 +62,7 @@ function Accounts(): ReactElement {
       )}
 
       <Problem text={connect.problem} />
+      {connect.finishing ? <LoadingScreen /> : null}
       <Button
         tone="vidro"
         disabled={connect.pending}

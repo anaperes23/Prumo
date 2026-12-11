@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { LoadingScreen } from "@/components/app/loading-screen";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Check } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -541,6 +542,7 @@ function SignUp(): ReactElement {
                 <p>Consentimento válido por 12 meses. Você revoga quando quiser em Contas.</p>
               </Glass>
               <Problem text={connect.problem} />
+              {connect.finishing ? <LoadingScreen /> : null}
               <Button
                 disabled={connect.pending}
                 onClick={() => {
