@@ -254,7 +254,7 @@ async function saveTransactions(
       local_date: saoPauloDate(new Date(tx.date)),
       description: tx.description ?? tx.descriptionRaw ?? "Lançamento",
       description_raw: tx.descriptionRaw ?? null,
-      amount_cents: toCents(tx.amount),
+      amount_cents: toCents(amountInAccount(tx, account.currencyCode ?? "BRL")),
       type: tx.type === "CREDIT" ? "CREDIT" : "DEBIT",
       status: tx.status === "PENDING" ? "PENDING" : "POSTED",
       pluggy_category: tx.category ?? null,
@@ -572,4 +572,19 @@ export async function syncItem(
     await finish("erro", {}, error instanceof Error ? error.message : "erro");
     throw error;
   }
+}
+
+// Valor na moeda da conta: compras em dólar vêm com amount em USD e o valor em reais à parte.
+function amountInAccount(
+  tx: Pick<PluggyTransaction, "amount" | "currencyCode" | "amountInAccountCurrency">,
+  accountCurrency: string,
+): number {
+  const foreign =
+    tx.currencyCode !== null &&
+    tx.currencyCode !== undefined &&
+    tx.currencyCode !== accountCurrency;
+  if (!foreign || tx.amountInAccountCurrency === null || tx.amountInAccountCurrency === undefined) {
+    return tx.amount;
+  }
+  return Math.sign(tx.amount) * Math.abs(tx.amountInAccountCurrency);
 }

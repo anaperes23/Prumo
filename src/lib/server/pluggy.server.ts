@@ -72,6 +72,10 @@ const transactionSchema = z.object({
   description: z.string().nullish(),
   descriptionRaw: z.string().nullish(),
   amount: z.number(),
+  // Compra em moeda estrangeira: amount vem na moeda da compra (ex.: USD 25) e
+  // amountInAccountCurrency no valor em reais que vai para a fatura.
+  currencyCode: z.string().nullish(),
+  amountInAccountCurrency: z.number().nullish(),
   date: z.string(),
   type: z.string(),
   status: z.string().nullish(),
