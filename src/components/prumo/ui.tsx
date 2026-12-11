@@ -266,8 +266,10 @@ export function BankBadge({
   ring?: boolean;
 }>): ReactElement {
   // Logo do banco no banco de imagens (public/imagens/bancos/<id>.png); sem o arquivo, a sigla.
-  const [missing, setMissing] = useState(false);
-  const logo = bank === null || missing ? null : bankLogo(bank.id);
+  // Guarda qual endereço falhou: se o banco mudar (ou o arquivo aparecer depois), tenta de novo.
+  const [failed, setFailed] = useState<string | null>(null);
+  const source = bank === null ? null : bankLogo(bank.id);
+  const logo = source === failed ? null : source;
   return (
     <span
       aria-hidden="true"
@@ -293,7 +295,7 @@ export function BankBadge({
           alt=""
           className="size-full object-cover"
           onError={() => {
-            setMissing(true);
+            setFailed(logo);
           }}
         />
       )}

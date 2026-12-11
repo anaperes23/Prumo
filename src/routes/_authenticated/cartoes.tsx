@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
 import { BankBadge, Badge, Empty, Glass, Label, Money } from "@/components/prumo/ui";
@@ -61,36 +62,13 @@ function Cards(): ReactElement {
             )}
           </Glass>
           {cards.length > 1 ? (
-            <div
-              role="tablist"
-              aria-label="Escolher cartão"
-              className="no-scrollbar flex gap-2 overflow-x-auto"
-            >
-              {cards.map((entry, position) => (
-                <button
-                  key={entry.account.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={position === index}
-                  onClick={() => {
-                    setIndex(position);
-                  }}
-                  className={cn(
-                    "flex h-11 min-w-0 flex-1 shrink-0 cursor-pointer items-center gap-2 rounded-full pr-3 pl-1.5 text-[13px] font-semibold",
-                    position === index
-                      ? "border-2 border-lima bg-lima/10"
-                      : "border border-white/30",
-                  )}
-                >
-                  <span className="scale-75">
-                    <BankBadge bank={entry.bank} name={entry.bankName} />
-                  </span>
-                  <span className="truncate">
-                    {entry.bankName} {entry.account.number_last4 ?? ""}
-                  </span>
-                </button>
-              ))}
-            </div>
+            <CardChips
+              cards={cards}
+              index={index}
+              onPick={(position) => {
+                setIndex(position);
+              }}
+            />
           ) : null}
           <CardDetail
             card={card}
@@ -99,6 +77,113 @@ function Cards(): ReactElement {
           />
         </>
       )}
+    </div>
+  );
+}
+
+const SCROLL_STEP = 160;
+const EDGE_PX = 4;
+
+interface ChipEdges {
+  readonly left: boolean;
+  readonly right: boolean;
+}
+
+function chipEdges(element: HTMLDivElement): ChipEdges {
+  return {
+    left: element.scrollLeft > EDGE_PX,
+    right: element.scrollLeft + element.clientWidth < element.scrollWidth - EDGE_PX,
+  };
+}
+
+// Lista de cartões que arrasta para o lado: o nome nunca é cortado e as setas mostram que há mais.
+function CardChips({
+  cards,
+  index,
+  onPick,
+}: Readonly<{
+  cards: ReadonlyArray<CardView>;
+  index: number;
+  onPick: (position: number) => void;
+}>): ReactElement {
+  const list = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState<ChipEdges>({ left: false, right: false });
+
+  useEffect(() => {
+    const element = list.current;
+    const update = (): void => {
+      if (element !== null) {
+        setEdges(chipEdges(element));
+      }
+    };
+    update();
+    element?.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      element?.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [cards.length]);
+
+  return (
+    <div className="relative">
+      <div
+        ref={list}
+        role="tablist"
+        aria-label="Escolher cartão"
+        className="no-scrollbar flex snap-x gap-2 overflow-x-auto scroll-smooth"
+      >
+        {cards.map((entry, position) => (
+          <button
+            key={entry.account.id}
+            type="button"
+            role="tab"
+            aria-selected={position === index}
+            onClick={() => {
+              onPick(position);
+            }}
+            className={cn(
+              "flex h-11 shrink-0 cursor-pointer snap-start items-center gap-2 rounded-full pr-3 pl-1.5 text-[13px] font-semibold whitespace-nowrap",
+              position === index ? "border-2 border-lima bg-lima/10" : "border border-white/30",
+            )}
+          >
+            <span className="scale-75">
+              <BankBadge bank={entry.bank} name={entry.bankName} />
+            </span>
+            <span>
+              {entry.bankName} {entry.account.number_last4 ?? ""}
+            </span>
+          </button>
+        ))}
+      </div>
+      {edges.left ? (
+        <button
+          type="button"
+          aria-label="Ver cartões anteriores"
+          onClick={() => {
+            list.current?.scrollBy({ left: -SCROLL_STEP, behavior: "smooth" });
+          }}
+          className="absolute inset-y-0 left-0 flex w-12 cursor-pointer items-center justify-start bg-linear-to-r from-tinta via-tinta/80 to-transparent"
+        >
+          <span className="grid size-7 place-items-center rounded-full bg-white/15">
+            <ChevronLeft className="size-4" />
+          </span>
+        </button>
+      ) : null}
+      {edges.right ? (
+        <button
+          type="button"
+          aria-label="Ver mais cartões"
+          onClick={() => {
+            list.current?.scrollBy({ left: SCROLL_STEP, behavior: "smooth" });
+          }}
+          className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-end bg-linear-to-l from-tinta via-tinta/80 to-transparent"
+        >
+          <span className="grid size-7 animate-pulse place-items-center rounded-full bg-white/15">
+            <ChevronRight className="size-4" />
+          </span>
+        </button>
+      ) : null}
     </div>
   );
 }
