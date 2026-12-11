@@ -136,6 +136,7 @@ function SignUp(): ReactElement {
   const [resumed, setResumed] = useState(false);
   // Campo que a pessoa já saiu (blur): a partir daí o erro de formato aparece na hora.
   const [touched, setTouched] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   // Quem já tem login continua do passo que falta.
   useEffect(() => {
@@ -291,9 +292,14 @@ function SignUp(): ReactElement {
   }
 
   async function finish(): Promise<void> {
-    await finishOnboarding();
-    await queryClient.invalidateQueries();
-    await navigate({ to: "/inicio", replace: true });
+    setLeaving(true);
+    try {
+      await finishOnboarding();
+      await queryClient.invalidateQueries();
+      await navigate({ to: "/inicio", replace: true });
+    } catch {
+      setLeaving(false);
+    }
   }
 
   function valid(): boolean {
@@ -542,7 +548,7 @@ function SignUp(): ReactElement {
                 <p>Consentimento válido por 12 meses. Você revoga quando quiser em Contas.</p>
               </Glass>
               <Problem text={connect.problem} />
-              {connect.finishing ? <LoadingScreen /> : null}
+              {connect.finishing || leaving ? <LoadingScreen /> : null}
               <Button
                 disabled={connect.pending}
                 onClick={() => {

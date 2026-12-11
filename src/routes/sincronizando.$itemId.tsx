@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LoadingScreen } from "@/components/app/loading-screen";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Check, Loader2, X } from "lucide-react";
+import { useState } from "react";
 import type { ReactElement } from "react";
 
 import { useBankConnect } from "@/components/prumo/bank-connect";
@@ -87,10 +88,18 @@ function Syncing(): ReactElement {
   const banks = item.data?.accounts.filter((account) => account.type === "BANK").length ?? 0;
   const cards = item.data?.accounts.filter((account) => account.type === "CREDIT").length ?? 0;
 
+  // O loading aparece no toque e fica até a tela Início abrir de fato.
+  const [leaving, setLeaving] = useState(false);
+
   async function goHome(): Promise<void> {
-    await finishOnboarding();
-    await queryClient.invalidateQueries();
-    await navigate({ to: "/inicio", replace: true });
+    setLeaving(true);
+    try {
+      await finishOnboarding();
+      await queryClient.invalidateQueries();
+      await navigate({ to: "/inicio", replace: true });
+    } catch {
+      setLeaving(false);
+    }
   }
 
   function detail(key: Product): string {
@@ -166,7 +175,7 @@ function Syncing(): ReactElement {
         Pelo Open Finance, algumas transações podem levar até 24 h para aparecer.
       </p>
       <Problem text={connect.problem} />
-      {connect.finishing ? <LoadingScreen /> : null}
+      {connect.finishing || leaving ? <LoadingScreen /> : null}
       <div className="mt-auto flex flex-col gap-3">
         <Button
           onClick={() => {
