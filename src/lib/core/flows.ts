@@ -20,9 +20,9 @@ export interface FlowTransaction {
 }
 
 export type OutflowGroupId =
-  "faturas" | "mes" | "emprestimos" | "encargos" | "aportes" | "transferencias" | "propria";
+  "faturas" | "mes" | "emprestimos" | "encargos" | "aportes" | "transferencias";
 
-export type InflowGroupId = "propria" | "salario" | "pix" | "rendimentos" | "reembolsos" | "outras";
+export type InflowGroupId = "salario" | "pix" | "rendimentos" | "reembolsos" | "outras";
 
 export interface GroupTotal<Id extends string> {
   readonly id: Id;
@@ -49,6 +49,15 @@ export interface MonthFlows {
   readonly outflows: ReadonlyArray<GroupTotal<OutflowGroupId>>;
   // Só os gastos do mês, por categoria (o detalhe do grupo "Gastos do mês").
   readonly monthCategories: ReadonlyArray<CategorySlice>;
+  // Cada grupo de saída aberto em categorias (a última coluna do fluxo de caixa).
+  readonly outflowChildren: ReadonlyArray<FlowChild>;
+}
+
+export interface FlowChild {
+  readonly group: OutflowGroupId;
+  readonly key: string;
+  readonly name: string;
+  readonly cents: number;
 }
 
 export const OUTFLOW_GROUPS: ReadonlyArray<{
@@ -61,8 +70,11 @@ export const OUTFLOW_GROUPS: ReadonlyArray<{
   { id: "emprestimos", name: "Empréstimos", note: "Parcelas de crédito e financiamento" },
   { id: "encargos", name: "Encargos", note: "IOF, juros, tarifas e impostos" },
   { id: "aportes", name: "Aportes", note: "Dinheiro que foi para investimentos" },
-  { id: "transferencias", name: "Pix e transferências", note: "Enviados para outras pessoas" },
-  { id: "propria", name: "Para outras contas suas", note: "Transferências entre suas contas" },
+  {
+    id: "transferencias",
+    name: "Pix e transferências",
+    note: "Para outras pessoas e entre suas contas",
+  },
 ];
 
 export const INFLOW_GROUPS: ReadonlyArray<{
@@ -70,9 +82,8 @@ export const INFLOW_GROUPS: ReadonlyArray<{
   readonly name: string;
   readonly note: string;
 }> = [
-  { id: "propria", name: "De outras contas suas", note: "Transferências entre suas contas" },
   { id: "salario", name: "Salário", note: "Salário e renda fixa" },
-  { id: "pix", name: "Pix e transferências", note: "Recebidos de outras pessoas" },
+  { id: "pix", name: "Pix e transferências", note: "De outras pessoas e entre suas contas" },
   { id: "rendimentos", name: "Rendimentos", note: "Juros e resgates de investimentos" },
   { id: "reembolsos", name: "Reembolsos", note: "Estornos e devoluções" },
   { id: "outras", name: "Outras entradas", note: "O que não se encaixa acima" },
@@ -108,7 +119,7 @@ export function outflowGroup(tx: FlowTransaction): OutflowGroupId | null {
     return null;
   }
   if (isSelfTransfer(tx)) {
-    return "propria";
+    return "transferencias";
   }
   switch (tx.categoryId) {
     case "pagamento_fatura":
@@ -140,7 +151,7 @@ export function inflowGroup(tx: FlowTransaction): InflowGroupId | null {
     return null;
   }
   if (isSelfTransfer(tx)) {
-    return "propria";
+    return "pix";
   }
   const pluggy = plain(tx.pluggyCategory);
   if (pluggy === "salary" || pluggy === "retirement") {
@@ -159,6 +170,42 @@ export function inflowGroup(tx: FlowTransaction): InflowGroupId | null {
     return "salario";
   }
   return "outras";
+}
+
+// Categoria de uma saída dentro do grupo dela (o nível mais fino do fluxo de caixa).
+export interface ChildLabel {
+  readonly key: string;
+  readonly name: string;
+}
+
+export function outflowChild(tx: FlowTransaction, group: OutflowGroupId): ChildLabel {
+  switch (group) {
+    case "transferencias":
+      return isSelfTransfer(tx)
+        ? { key: "suas-contas", name: "Entre suas contas" }
+        : { key: "outras-pessoas", name: "Para outras pessoas" };
+    case "encargos": {
+      const pluggy = plain(tx.pluggyCategory);
+      if (pluggy.includes("financial operations")) {
+        return { key: "iof", name: "IOF" };
+      }
+      if (pluggy.includes("interest") || pluggy.includes("late payment")) {
+        return { key: "juros", name: "Juros e multas" };
+      }
+      return { key: "tarifas", name: "Tarifas e impostos" };
+    }
+    case "faturas":
+      return { key: "faturas", name: "Faturas pagas" };
+    case "emprestimos":
+      return { key: "emprestimos", name: "Parcelas" };
+    case "aportes":
+      return { key: "aportes", name: "Investimentos" };
+    case "mes":
+      break;
+  }
+  const id: CategoryId = isCategoryId(tx.categoryId) ? tx.categoryId : "outros";
+  const key: CategoryId = countsAsSpending(id) ? id : "outros";
+  return { key, name: categoryName(key) };
 }
 
 function totals<Id extends string>(
@@ -182,6 +229,7 @@ export function summarizeFlows(
   const outSums = new Map<OutflowGroupId, number>();
   const inSums = new Map<InflowGroupId, number>();
   const categories = new Map<CategoryId, number>();
+  const children = new Map<string, FlowChild>();
   const inMonth = rows.filter(
     (tx) => monthOf(tx.localDate) === month && (today === null || tx.localDate <= today),
   );
@@ -190,6 +238,14 @@ export function summarizeFlows(
     if (out !== null) {
       const cents = outflowCents(tx);
       outSums.set(out, (outSums.get(out) ?? 0) + cents);
+      const child = outflowChild(tx, out);
+      const childKey = `${out}:${child.key}`;
+      children.set(childKey, {
+        group: out,
+        key: child.key,
+        name: child.name,
+        cents: (children.get(childKey)?.cents ?? 0) + cents,
+      });
       if (out === "mes") {
         const id: CategoryId = isCategoryId(tx.categoryId) ? tx.categoryId : "outros";
         const key: CategoryId = countsAsSpending(id) ? id : "outros";
@@ -227,6 +283,9 @@ export function summarizeFlows(
     inflows,
     outflows,
     monthCategories,
+    outflowChildren: Array.from(children.values())
+      .filter((child) => child.cents > 0)
+      .toSorted((a, b) => b.cents - a.cents),
   };
 }
 

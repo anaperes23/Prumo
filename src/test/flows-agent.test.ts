@@ -40,7 +40,7 @@ describe("entradas e saídas", () => {
     ).toBe("aportes");
 
     expect(outflowGroup(tx({ accountType: "BANK", amountCents: 5000 }))).toBeNull();
-    expect(outflowGroup(tx({ ...bank, isInternalTransfer: true }))).toBe("propria");
+    expect(outflowGroup(tx({ ...bank, isInternalTransfer: true }))).toBe("transferencias");
   });
 
   it("separa as entradas da conta corrente", () => {
@@ -262,7 +262,8 @@ describe("saídas do mês com dados reais", () => {
     );
     expect(flows.outCents).toBe(75_000);
     expect(flows.inCents).toBe(300_000);
-    expect(flows.inflows[0]?.id).toBe("propria");
+    expect(flows.inflows[0]?.id).toBe("pix");
+    expect(flows.outflowChildren.map((child) => child.name)).toContain("Entre suas contas");
   });
 
   it("põe juros cobrados, multas e boletos nos lugares certos", () => {

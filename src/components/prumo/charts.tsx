@@ -11,7 +11,6 @@ export const OUTFLOW_COLOR: Readonly<Record<OutflowGroupId, string>> = {
   encargos: "var(--branco)",
   aportes: "var(--lavanda)",
   transferencias: "var(--lilas)",
-  propria: "var(--menta)",
 };
 
 export const INFLOW_COLOR: Readonly<Record<InflowGroupId, string>> = {
@@ -20,7 +19,6 @@ export const INFLOW_COLOR: Readonly<Record<InflowGroupId, string>> = {
   rendimentos: "var(--branco)",
   reembolsos: "var(--cat-5)",
   outras: "var(--lavanda)",
-  propria: "var(--menta)",
 };
 
 // Cores das categorias de gasto no fluxo e nas listas, na ordem do maior para o menor.
@@ -95,22 +93,31 @@ interface Node {
   readonly h: number;
 }
 
+interface Item {
+  readonly key: string;
+  readonly label: string;
+  readonly cents: number;
+  readonly color: string;
+}
+
 function ribbon(x1: number, y1: number, x2: number, y2: number, h: number): string {
   const mid = (x1 + x2) / 2;
   return `M${String(x1)},${y1.toFixed(1)}C${String(mid)},${y1.toFixed(1)} ${String(mid)},${y2.toFixed(1)} ${String(x2)},${y2.toFixed(1)}L${String(x2)},${(y2 + h).toFixed(1)}C${String(mid)},${(y2 + h).toFixed(1)} ${String(mid)},${(y1 + h).toFixed(1)} ${String(x1)},${(y1 + h).toFixed(1)}Z`;
 }
 
+// Empilha os nós de uma coluna; `starts` pede um topo mínimo por nó (para ficar perto do pai).
 function stack(
-  items: ReadonlyArray<{ key: string; label: string; cents: number; color: string }>,
+  items: ReadonlyArray<Item>,
   scale: number,
   top: number,
   gap: number,
+  starts: ReadonlyArray<number> = [],
 ): ReadonlyArray<Node> {
   let y = top;
-  return items.map((item) => {
+  return items.map((item, index) => {
     const h = Math.max(2, item.cents * scale);
-    const node = { ...item, y, h };
-    y += h + gap;
+    const node = { ...item, y: Math.max(y, starts[index] ?? 0), h };
+    y = node.y + h + gap;
     return node;
   });
 }
@@ -121,77 +128,121 @@ function percent(cents: number, base: number): string {
     : `${((cents / base) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
 }
 
-const HEIGHT = 560;
-const GAP = 18;
-const COLUMN = [0, 140, 290] as const;
+const BODY = 520;
+const GAP = 16;
+const COLUMNS = [0, 150, 300, 450] as const;
 const BAR = 10;
+const WIDTH = 600;
+const TOP = 12;
 
-// Fluxo de caixa no formato de "rio": o que entrou se divide entre os tipos de saída e o que sobrou,
-// e os gastos do mês se abrem por categoria. Largo de propósito: rola para o lado no celular.
+// Fluxo de caixa como o da Monarch: de onde veio (tipos de entrada) → tudo o que entrou →
+// grupos de saída e o que sobrou → as categorias de cada grupo. Rola para o lado no celular.
 export function CashFlow({
   flows,
   hidden,
   monthName,
 }: Readonly<{ flows: MonthFlows; hidden: boolean; monthName: string }>): ReactElement {
   const money = (cents: number): string => (hidden ? "R$ •••" : formatCents(cents));
-  const source = Math.max(flows.inCents, flows.outCents);
-  const middle = [
-    ...flows.outflows.map((group) => ({
-      key: group.id,
-      label: group.name,
-      cents: group.cents,
-      color: OUTFLOW_COLOR[group.id],
-    })),
-    ...(flows.leftCents > 0
-      ? [{ key: "sobrou", label: "Sobrou", cents: flows.leftCents, color: "var(--lima)" }]
-      : []),
-  ];
-  const top = flows.monthCategories.slice(0, 6);
-  const rest = flows.monthCategories.slice(6).reduce((sum, slice) => sum + slice.cents, 0);
-  const right = [
-    ...top.map((slice, index) => ({
-      key: slice.id,
-      label: slice.name,
-      cents: slice.cents,
-      color: sliceColor(index),
-    })),
-    ...(rest > 0 ? [{ key: "resto", label: "Outras", cents: rest, color: "var(--lavanda)" }] : []),
-  ];
-  const usable = HEIGHT - GAP * Math.max(middle.length - 1, right.length - 1, 0) - 40;
-  const scale = source === 0 ? 0 : usable / source;
-  const sourceNode: Node = {
+  const total = Math.max(flows.inCents, flows.outCents);
+  const sources: Array<Item> = flows.inflows.map((group) => ({
+    key: `in-${group.id}`,
+    label: group.name,
+    cents: group.cents,
+    color: INFLOW_COLOR[group.id],
+  }));
+  if (flows.outCents > flows.inCents) {
+    sources.push({
+      key: "in-saldo",
+      label: "Do saldo",
+      cents: flows.outCents - flows.inCents,
+      color: "var(--coral)",
+    });
+  }
+  const groups: Array<Item> = flows.outflows.map((group) => ({
+    key: group.id,
+    label: group.name,
+    cents: group.cents,
+    color: OUTFLOW_COLOR[group.id],
+  }));
+  if (flows.leftCents > 0) {
+    groups.push({ key: "sobrou", label: "Sobrou", cents: flows.leftCents, color: "var(--lima)" });
+  }
+  const gaps = Math.max(sources.length, groups.length, 1) - 1;
+  const scale = total === 0 ? 0 : (BODY - GAP * gaps) / total;
+  const left = stack(sources, scale, TOP, GAP);
+  const centerHeight = Math.max(2, total * scale);
+  const center: Node = {
     key: "entradas",
     label: flows.inCents >= flows.outCents ? "Entradas" : "Entradas e saldo",
-    cents: source,
+    cents: total,
     color: "var(--lima)",
-    y: 40,
-    h: Math.max(2, source * scale),
+    y: TOP + Math.max(0, (BODY - centerHeight) / 2 - 40),
+    h: centerHeight,
   };
-  const middleNodes = stack(middle, scale, 20, GAP);
-  const monthNode = middleNodes.find((node) => node.key === "mes");
-  const rightNodes = stack(right, scale, monthNode?.y ?? 20, GAP);
-
-  let sourceAt = sourceNode.y;
-  const left = middleNodes.map((node) => {
-    const h = node.cents * scale;
-    const path = ribbon(COLUMN[0] + BAR, sourceAt, COLUMN[1], node.y, h);
-    sourceAt += h;
-    return { key: node.key, path, color: node.color };
-  });
-  let monthAt = monthNode?.y ?? 0;
-  const links = rightNodes.map((node) => {
-    const h = node.cents * scale;
-    const path = ribbon(COLUMN[1] + BAR, monthAt, COLUMN[2], node.y, h);
-    monthAt += h;
-    return { key: node.key, path, color: node.color };
-  });
-
-  const height = Math.ceil(
-    Math.max(
-      HEIGHT,
-      ...[sourceNode, ...middleNodes, ...rightNodes].map((node) => node.y + node.h + 24),
-    ),
+  const middle = stack(groups, scale, TOP, GAP);
+  // Só abre em categorias o grupo que tem mais de uma (senão a coluna repete o grupo).
+  const opened = flows.outflows.filter(
+    (group) => flows.outflowChildren.filter((child) => child.group === group.id).length > 1,
   );
+  const childItems = opened.flatMap((group) =>
+    flows.outflowChildren
+      .filter((child) => child.group === group.id)
+      .map((child) => ({
+        key: `${group.id}-${child.key}`,
+        label: child.name,
+        cents: child.cents,
+        color: OUTFLOW_COLOR[group.id],
+        parent: group.id,
+      })),
+  );
+  const right = stack(
+    childItems,
+    scale,
+    TOP,
+    GAP / 2,
+    childItems.map((item) => middle.find((node) => node.key === item.parent)?.y ?? 0),
+  );
+
+  const links: Array<{ key: string; path: string; color: string }> = [];
+  let centerIn = center.y;
+  for (const node of left) {
+    const h = node.cents * scale;
+    links.push({
+      key: `a-${node.key}`,
+      path: ribbon(COLUMNS[0] + BAR, node.y, COLUMNS[1], centerIn, h),
+      color: node.color,
+    });
+    centerIn += h;
+  }
+  let centerOut = center.y;
+  for (const node of middle) {
+    const h = node.cents * scale;
+    links.push({
+      key: `b-${node.key}`,
+      path: ribbon(COLUMNS[1] + BAR, centerOut, COLUMNS[2], node.y, h),
+      color: node.color,
+    });
+    centerOut += h;
+  }
+  const used = new Map<string, number>();
+  childItems.forEach((item, index) => {
+    const parent = middle.find((node) => node.key === item.parent);
+    const node = right[index];
+    if (parent === undefined || node === undefined) {
+      return;
+    }
+    const from = parent.y + (used.get(item.parent) ?? 0);
+    const h = item.cents * scale;
+    used.set(item.parent, (used.get(item.parent) ?? 0) + h);
+    links.push({
+      key: `c-${item.key}`,
+      path: ribbon(COLUMNS[2] + BAR, from, COLUMNS[3], node.y, h),
+      color: item.color,
+    });
+  });
+
+  const all = [...left, center, ...middle, ...right];
+  const height = Math.ceil(Math.max(BODY + TOP, ...all.map((node) => node.y + node.h + 28)));
   const label = (node: Node, x: number): ReactElement => {
     const y = node.y + node.h / 2;
     return (
@@ -200,7 +251,7 @@ export function CashFlow({
           {node.label}
         </text>
         <text x={x} y={y + 13} className="fill-claro text-[11px]">
-          {money(node.cents)} · {percent(node.cents, source)}
+          {money(node.cents)} · {percent(node.cents, total)}
         </text>
       </g>
     );
@@ -214,30 +265,19 @@ export function CashFlow({
       className="no-scrollbar -mx-1 overflow-x-auto px-1"
     >
       <svg
-        width={422}
+        width={WIDTH}
         height={height}
-        viewBox={`0 0 422 ${String(height)}`}
+        viewBox={`0 0 ${String(WIDTH)} ${String(height)}`}
         role="img"
         aria-label={`Fluxo de caixa de ${monthName}: entraram ${money(flows.inCents)} e saíram ${money(flows.outCents)}`}
       >
-        {left.map((link) => (
-          <path key={`l-${link.key}`} d={link.path} fill={link.color} fillOpacity={0.3} />
-        ))}
         {links.map((link) => (
-          <path key={`r-${link.key}`} d={link.path} fill={link.color} fillOpacity={0.3} />
+          <path key={link.key} d={link.path} fill={link.color} fillOpacity={0.28} />
         ))}
-        <rect
-          x={COLUMN[0]}
-          y={sourceNode.y}
-          width={BAR}
-          height={sourceNode.h}
-          rx={2}
-          fill={sourceNode.color}
-        />
-        {middleNodes.map((node) => (
+        {left.map((node) => (
           <rect
-            key={`m-${node.key}`}
-            x={COLUMN[1]}
+            key={`r-${node.key}`}
+            x={COLUMNS[0]}
             y={node.y}
             width={BAR}
             height={node.h}
@@ -245,10 +285,29 @@ export function CashFlow({
             fill={node.color}
           />
         ))}
-        {rightNodes.map((node) => (
+        <rect
+          x={COLUMNS[1]}
+          y={center.y}
+          width={BAR}
+          height={center.h}
+          rx={2}
+          fill={center.color}
+        />
+        {middle.map((node) => (
           <rect
-            key={`c-${node.key}`}
-            x={COLUMN[2]}
+            key={`r-${node.key}`}
+            x={COLUMNS[2]}
+            y={node.y}
+            width={BAR}
+            height={node.h}
+            rx={2}
+            fill={node.color}
+          />
+        ))}
+        {right.map((node) => (
+          <rect
+            key={`r-${node.key}`}
+            x={COLUMNS[3]}
             y={node.y}
             width={BAR}
             height={node.h}
@@ -257,9 +316,10 @@ export function CashFlow({
           />
         ))}
         <g className="[paint-order:stroke] [stroke:var(--tinta)] [stroke-opacity:0.55] [stroke-width:3px]">
-          {label(sourceNode, COLUMN[0] + 16)}
-          {middleNodes.map((node) => label(node, COLUMN[1] + 16))}
-          {rightNodes.map((node) => label(node, COLUMN[2] + 16))}
+          {left.map((node) => label(node, COLUMNS[0] + 16))}
+          {label(center, COLUMNS[1] + 16)}
+          {middle.map((node) => label(node, COLUMNS[2] + 16))}
+          {right.map((node) => label(node, COLUMNS[3] + 16))}
         </g>
       </svg>
     </div>
