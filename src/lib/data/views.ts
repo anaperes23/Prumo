@@ -170,6 +170,10 @@ export interface CardView {
   readonly openCents: number;
   // Parcelas que o banco ainda vai lançar na fatura aberta (já somadas em openCents).
   readonly expectedCents: number;
+  // O que o banco já lançou na fatura aberta (openCents sem a previsão de parcelas).
+  readonly postedCents: number;
+  // Dia do lançamento mais recente que chegou do banco (até hoje).
+  readonly lastTxDate: string | null;
   readonly openDue: string | null;
   readonly openClosing: string | null;
   // Fatura a pagar agora: a fechada que ainda vai vencer, ou a aberta quando não há fechada.
@@ -273,6 +277,13 @@ export function useCards(): ReadonlyArray<CardView> {
       bank: accountBank(account, accounts, items),
       openCents,
       expectedCents,
+      postedCents: openCents - expectedCents,
+      lastTxDate:
+        own
+          .map((tx) => tx.local_date)
+          .filter((date) => date <= today)
+          .toSorted()
+          .at(-1) ?? null,
       openDue: dates.due,
       openClosing: dates.closing,
       billCents: shown.cents,

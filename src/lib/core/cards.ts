@@ -64,8 +64,9 @@ export function expectedInstallmentsCents(
   if (last === null) {
     return 0;
   }
-  // Alguns bancos já mandam a parcela seguinte (Bradesco como pendente, Itaú com data futura).
-  const arrived = new Set(
+  // Parcelas fora da última fatura: as anteriores (para confirmar o padrão) e as seguintes que
+  // alguns bancos já mandam (Bradesco como pendente, Itaú com data futura).
+  const seen = new Set(
     transactions.flatMap((tx) =>
       tx.billId === last.id || tx.installmentNumber === null
         ? []
@@ -81,9 +82,9 @@ export function expectedInstallmentsCents(
         tx.installmentNumber !== null &&
         tx.totalInstallments !== null &&
         tx.installmentNumber < tx.totalInstallments &&
-        !arrived.has(
-          installmentKey(tx.description, tx.installmentNumber + 1, tx.totalInstallments),
-        ),
+        // Conservador: só prevê compra que já veio parcelada em pelo menos 2 faturas seguidas.
+        seen.has(installmentKey(tx.description, tx.installmentNumber - 1, tx.totalInstallments)) &&
+        !seen.has(installmentKey(tx.description, tx.installmentNumber + 1, tx.totalInstallments)),
     )
     .reduce((sum, tx) => sum + tx.amountCents, 0);
 }

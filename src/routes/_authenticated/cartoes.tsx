@@ -240,15 +240,42 @@ function CardDetail({
 
       <Glass className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <Label>Fatura de {monthName(monthOf(card.due ?? todayInSaoPaulo())).toLowerCase()}</Label>
+          <Label>
+            {card.status === "aberta" ? "Previsão da fatura de " : "Fatura de "}
+            {monthName(monthOf(card.due ?? todayInSaoPaulo())).toLowerCase()}
+          </Label>
           <Badge tone="neutro">{STATUS_NAME[card.status]}</Badge>
         </div>
         <Money cents={card.billCents} hidden={hidden} className="text-[28px] font-semibold" />
+        {card.lastTxDate === null ? null : (
+          <span className="w-fit rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-claro">
+            Lançamentos até {shortDate(card.lastTxDate)}
+          </span>
+        )}
         {card.status === "aberta" && card.expectedCents > 0 ? (
-          <Label>
-            Inclui <Money cents={card.expectedCents} hidden={hidden} /> de parcelas que o banco
-            lança no fechamento
-          </Label>
+          <details className="rounded-field bg-black/20 px-3 py-2 text-sm">
+            <summary className="cursor-pointer text-xs text-lima">
+              Como chegamos nesse valor
+            </summary>
+            <div className="mt-2 flex flex-col gap-1.5">
+              <div className="flex justify-between gap-3">
+                <span className="text-suave">Já lançado pelo banco</span>
+                <Money cents={card.postedCents} hidden={hidden} />
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-suave">Parcelas que entram no fechamento</span>
+                <Money cents={card.expectedCents} hidden={hidden} />
+              </div>
+              <div className="flex justify-between gap-3 border-t border-white/10 pt-1.5 font-semibold">
+                <span>Previsão</span>
+                <Money cents={card.billCents} hidden={hidden} />
+              </div>
+              <p className="text-xs text-suave">
+                Compras recentes podem levar até 24 h para chegar. O valor final é o que o banco
+                fecha no dia {shortDate(card.closing)}.
+              </p>
+            </div>
+          </details>
         ) : null}
         <Label>
           Fecha {shortDate(card.closing)} · vence {shortDate(card.due)}

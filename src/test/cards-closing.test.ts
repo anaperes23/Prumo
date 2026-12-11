@@ -58,8 +58,20 @@ describe("fatura sem data de fechamento (ex.: Bradesco)", () => {
 describe("parcelas que o banco ainda vai lançar", () => {
   const bills = [{ ...NOVEMBER, closingDate: "2026-11-18" }];
 
-  it("prevê a próxima parcela das compras parceladas da última fatura", () => {
+  it("prevê a próxima parcela só de compra que já veio parcelada em 2 faturas seguidas", () => {
     const transactions = [
+      tx("2026-10-10", 10_000, {
+        billId: "out",
+        description: "LOJA",
+        installmentNumber: 1,
+        totalInstallments: 3,
+      }),
+      tx("2026-11-05", 5000, {
+        billId: "nov",
+        description: "NOVA",
+        installmentNumber: 1,
+        totalInstallments: 3,
+      }),
       tx("2026-11-10", 10_000, {
         billId: "nov",
         description: "LOJA",
