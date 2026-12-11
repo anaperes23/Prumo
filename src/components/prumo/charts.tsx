@@ -11,6 +11,7 @@ export const OUTFLOW_COLOR: Readonly<Record<OutflowGroupId, string>> = {
   encargos: "var(--branco)",
   aportes: "var(--lavanda)",
   transferencias: "var(--lilas)",
+  propria: "var(--menta)",
 };
 
 export const INFLOW_COLOR: Readonly<Record<InflowGroupId, string>> = {
@@ -19,6 +20,7 @@ export const INFLOW_COLOR: Readonly<Record<InflowGroupId, string>> = {
   rendimentos: "var(--branco)",
   reembolsos: "var(--cat-5)",
   outras: "var(--lavanda)",
+  propria: "var(--menta)",
 };
 
 // Cores das categorias de gasto no fluxo e nas listas, na ordem do maior para o menor.

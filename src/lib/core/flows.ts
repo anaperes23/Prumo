@@ -14,15 +14,17 @@ export interface FlowTransaction {
   readonly pluggyCategory: string | null;
   readonly installmentNumber: number | null;
   readonly isInternalTransfer: boolean;
+  // Conta de origem; serve para casar uma transferência entre contas da pessoa com a outra ponta.
+  readonly accountId?: string | null;
   readonly isCardPayment: boolean;
   readonly isManual: boolean;
   readonly status: "PENDING" | "POSTED";
 }
 
 export type OutflowGroupId =
-  "faturas" | "mes" | "emprestimos" | "encargos" | "aportes" | "transferencias";
+  "faturas" | "mes" | "emprestimos" | "encargos" | "aportes" | "transferencias" | "propria";
 
-export type InflowGroupId = "salario" | "pix" | "rendimentos" | "reembolsos" | "outras";
+export type InflowGroupId = "propria" | "salario" | "pix" | "rendimentos" | "reembolsos" | "outras";
 
 export interface GroupTotal<Id extends string> {
   readonly id: Id;
@@ -62,6 +64,7 @@ export const OUTFLOW_GROUPS: ReadonlyArray<{
   { id: "encargos", name: "Encargos", note: "IOF, juros, tarifas e impostos" },
   { id: "aportes", name: "Aportes", note: "Dinheiro que foi para investimentos" },
   { id: "transferencias", name: "Pix e transferências", note: "Enviados para outras pessoas" },
+  { id: "propria", name: "Para outras contas suas", note: "Contas suas que não estão conectadas" },
 ];
 
 export const INFLOW_GROUPS: ReadonlyArray<{
@@ -69,6 +72,7 @@ export const INFLOW_GROUPS: ReadonlyArray<{
   readonly name: string;
   readonly note: string;
 }> = [
+  { id: "propria", name: "De outras contas suas", note: "Contas suas que não estão conectadas" },
   { id: "salario", name: "Salário", note: "Salário e renda fixa" },
   { id: "pix", name: "Pix e transferências", note: "Recebidos de outras pessoas" },
   { id: "rendimentos", name: "Rendimentos", note: "Juros e resgates de investimentos" },
@@ -88,9 +92,45 @@ export function outflowCents(tx: FlowTransaction): number {
   return tx.amountCents < 0 ? -tx.amountCents : 0;
 }
 
-// Fora das entradas e saídas: transferência entre contas da própria pessoa.
-function ignored(tx: FlowTransaction): boolean {
+// Transferência entre contas da própria pessoa (Pix para si mesma, TED entre contas).
+export function isSelfTransfer(tx: FlowTransaction): boolean {
   return tx.isInternalTransfer || plain(tx.pluggyCategory) === "same person transfer";
+}
+
+// Entre duas contas conectadas a transferência some (sai de uma e entra na outra). Quando a outra
+// conta não está no Prumo, ela é dinheiro que entrou ou saiu de verdade: vira "De/Para outras
+// contas suas". summarizeFlows tira os pares casados antes de chegar aqui.
+function ignored(tx: FlowTransaction): boolean {
+  return tx.isCardPayment && tx.accountType === "CREDIT";
+}
+
+const PAIR_DAYS = 3;
+
+function dayNumber(iso: string): number {
+  return Date.parse(`${iso}T12:00:00Z`) / 86_400_000;
+}
+
+// Índices das transferências entre contas da pessoa que têm a outra ponta numa conta conectada.
+export function matchedSelfTransfers(rows: ReadonlyArray<FlowTransaction>): ReadonlySet<number> {
+  const matched = new Set<number>();
+  rows.forEach((tx, index) => {
+    if (matched.has(index) || !isSelfTransfer(tx) || tx.amountCents <= 0) {
+      return;
+    }
+    const other = rows.findIndex(
+      (candidate, position) =>
+        !matched.has(position) &&
+        position !== index &&
+        candidate.amountCents === -tx.amountCents &&
+        (candidate.accountId ?? null) !== (tx.accountId ?? null) &&
+        Math.abs(dayNumber(candidate.localDate) - dayNumber(tx.localDate)) <= PAIR_DAYS,
+    );
+    if (other >= 0) {
+      matched.add(index);
+      matched.add(other);
+    }
+  });
+  return matched;
 }
 
 // Grupo de saída de uma transação; null quando ela não é saída (entrada, pagamento de fatura…).
@@ -98,6 +138,9 @@ export function outflowGroup(tx: FlowTransaction): OutflowGroupId | null {
   // Só o que sai da conta corrente (ou anotado à mão); o cartão entra pelo pagamento da fatura.
   if (ignored(tx) || tx.accountType === "CREDIT" || tx.amountCents >= 0) {
     return null;
+  }
+  if (isSelfTransfer(tx)) {
+    return "propria";
   }
   switch (tx.categoryId) {
     case "pagamento_fatura":
@@ -127,6 +170,9 @@ export function inflowGroup(tx: FlowTransaction): InflowGroupId | null {
     tx.categoryId === "pagamento_fatura"
   ) {
     return null;
+  }
+  if (isSelfTransfer(tx)) {
+    return "propria";
   }
   const pluggy = plain(tx.pluggyCategory);
   if (pluggy === "salary" || pluggy === "retirement") {
@@ -168,8 +214,12 @@ export function summarizeFlows(
   const outSums = new Map<OutflowGroupId, number>();
   const inSums = new Map<InflowGroupId, number>();
   const categories = new Map<CategoryId, number>();
-  for (const tx of rows) {
-    if (monthOf(tx.localDate) !== month || (today !== null && tx.localDate > today)) {
+  const inMonth = rows.filter(
+    (tx) => monthOf(tx.localDate) === month && (today === null || tx.localDate <= today),
+  );
+  const paired = matchedSelfTransfers(inMonth);
+  for (const [index, tx] of inMonth.entries()) {
+    if (paired.has(index)) {
       continue;
     }
     const out = outflowGroup(tx);
@@ -243,6 +293,7 @@ export function toFlowTransaction(
     pluggyCategory: row.pluggy_category,
     installmentNumber: row.installment_number,
     isInternalTransfer: row.is_internal_transfer,
+    accountId: row.account_id,
     isCardPayment: row.is_card_payment,
     isManual: row.is_manual,
     status: row.status === "PENDING" ? "PENDING" : "POSTED",

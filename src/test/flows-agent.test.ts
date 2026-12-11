@@ -40,7 +40,7 @@ describe("entradas e saídas", () => {
     ).toBe("aportes");
 
     expect(outflowGroup(tx({ accountType: "BANK", amountCents: 5000 }))).toBeNull();
-    expect(outflowGroup(tx({ ...bank, isInternalTransfer: true }))).toBeNull();
+    expect(outflowGroup(tx({ ...bank, isInternalTransfer: true }))).toBe("propria");
   });
 
   it("separa as entradas da conta corrente", () => {
@@ -249,10 +249,25 @@ describe("saídas do mês com dados reais", () => {
         tx({ accountType: "BANK", amountCents: -5000, status: "PENDING", localDate: "2026-12-06" }),
         tx({ accountType: "BANK", amountCents: -9000, localDate: "2026-12-31" }),
         tx({ amountCents: 7000, status: "PENDING", localDate: "2026-12-06" }),
+        // Par entre duas contas conectadas: some dos dois lados.
         tx({
           accountType: "BANK",
+          accountId: "itau",
           amountCents: -70_000,
-          categoryId: "transferencias",
+          pluggyCategory: "Same person transfer",
+        }),
+        tx({
+          accountType: "BANK",
+          accountId: "inter",
+          amountCents: 70_000,
+          localDate: "2026-12-06",
+          pluggyCategory: "Same person transfer",
+        }),
+        // Pix de uma conta dela que não está no Prumo: é dinheiro que entrou.
+        tx({
+          accountType: "BANK",
+          accountId: "itau",
+          amountCents: 300_000,
           pluggyCategory: "Same person transfer",
         }),
       ],
@@ -260,6 +275,8 @@ describe("saídas do mês com dados reais", () => {
       "2026-12-10",
     );
     expect(flows.outCents).toBe(5000);
+    expect(flows.inCents).toBe(300_000);
+    expect(flows.inflows[0]?.id).toBe("propria");
   });
 
   it("põe juros cobrados, multas e boletos nos lugares certos", () => {
