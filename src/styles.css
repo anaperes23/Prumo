@@ -173,6 +173,7 @@
   }
   html {
     background-color: var(--color-mesa);
+    overflow-x: clip;
   }
   body {
     background-color: var(--color-mesa);
@@ -181,6 +182,13 @@
     overscroll-behavior-y: none;
     -webkit-tap-highlight-color: transparent;
     text-size-adjust: 100%;
+    overflow-x: clip;
+  }
+  /* iPhone dá zoom em campos com letra menor que 16 px e a tela passa a rolar para o lado. */
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
   }
   h1,
   h2,

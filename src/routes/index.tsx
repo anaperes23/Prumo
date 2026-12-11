@@ -29,7 +29,7 @@ function Welcome(): ReactElement {
         <span className="font-display text-xl font-semibold">prumo</span>
       </div>
       <div className="mt-auto flex flex-col gap-4 pb-6">
-        <h1 className="font-display text-[2.5rem] leading-[1.05] font-semibold">
+        <h1 className="font-display text-[clamp(2rem,10vw,2.5rem)] leading-[1.05] font-semibold">
           Seu dinheiro no prumo.
         </h1>
         <p className="text-base text-claro">{DESCRIPTION}</p>

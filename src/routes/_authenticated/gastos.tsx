@@ -42,7 +42,7 @@ function Spending(): ReactElement {
   return (
     <div className="flex flex-col gap-4 px-4">
       <div className="flex items-center justify-between gap-2 px-1">
-        <h1 className="font-display text-[1.75rem] font-semibold">Saídas</h1>
+        <h1 className="font-display text-[clamp(1.45rem,6.5vw,1.75rem)] font-semibold">Saídas</h1>
         <label htmlFor="mes" className="sr-only">
           Mês
         </label>

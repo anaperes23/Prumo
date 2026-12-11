@@ -56,7 +56,7 @@ function Home(): ReactElement {
   return (
     <div className="flex flex-col">
       <div className="px-5 pb-4">
-        <h1 className="font-display text-[1.75rem] font-semibold">{greeting}</h1>
+        <h1 className="font-display text-[clamp(1.45rem,6.5vw,1.75rem)] font-semibold">{greeting}</h1>
         <p className="mt-1 text-sm text-claro">{updatedLabel(balances.lastUpdate)}</p>
       </div>
 

@@ -130,7 +130,7 @@ function Conversation(): ReactElement {
         <div className="flex items-center gap-4">
           <AgentAvatar name={name} className="size-[72px] text-3xl ring-[3px] ring-lima" />
           <div className="min-w-0">
-            <h1 className="font-display text-[2rem] leading-tight font-semibold">
+            <h1 className="font-display text-[clamp(1.6rem,8vw,2rem)] leading-tight font-semibold">
               Peça {name === "Nick" ? "ao Nick" : "à Julia"}
             </h1>
             <p className="flex items-center gap-2 text-sm text-suave">

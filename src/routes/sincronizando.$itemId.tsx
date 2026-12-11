@@ -122,7 +122,7 @@ function Syncing(): ReactElement {
             color={row?.connector_color ?? null}
           />
         )}
-        <h1 className="font-display text-[1.75rem] font-semibold">{name} conectado</h1>
+        <h1 className="font-display text-[clamp(1.45rem,6.5vw,1.75rem)] font-semibold">{name} conectado</h1>
         <p className="text-sm text-claro">
           Estamos trazendo seus dados. Pode seguir para o app, a gente avisa quando terminar.
         </p>

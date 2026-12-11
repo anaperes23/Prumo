@@ -19,7 +19,7 @@ export function Screen({
     <div className="min-h-dvh bg-tinta">
       <div
         className={cn(
-          "app-fundo relative mx-auto min-h-dvh w-full max-w-[460px] overflow-x-hidden pt-[env(safe-area-inset-top)] text-foreground",
+          "app-fundo relative mx-auto flex min-h-dvh w-full max-w-[460px] flex-col overflow-x-hidden pt-[env(safe-area-inset-top)] text-foreground",
           nav
             ? "pb-[calc(10.5rem+env(safe-area-inset-bottom))]"
             : "pb-[max(1.5rem,env(safe-area-inset-bottom))]",

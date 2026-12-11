@@ -90,8 +90,11 @@ export function useBankConnect(): BankConnect {
 
   return {
     open: (itemId) => {
+      // Carrega o widget junto com o pedido do token: no iPhone a espera longa depois do toque
+      // às vezes faz o Safari ignorar a abertura.
+      void import("pluggy-connect-sdk");
       void start(itemId).catch(() => {
-        setProblem("Não deu para abrir a conexão.");
+        setProblem("Não deu para abrir a conexão. Tente de novo.");
         setPending(false);
       });
     },

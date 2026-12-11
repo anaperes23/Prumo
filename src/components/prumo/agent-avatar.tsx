@@ -25,7 +25,7 @@ export function AgentAvatar({
         <img
           src={src}
           alt=""
-          className="size-full object-cover"
+          className="size-full object-cover object-[50%_32%]"
           onError={() => {
             setMissing(true);
           }}

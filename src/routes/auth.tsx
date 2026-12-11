@@ -91,7 +91,7 @@ function SignIn(): ReactElement {
     <Screen nav={false} className="px-6">
       <form
         noValidate
-        className="flex min-h-dvh flex-col gap-5 pt-4"
+        className="flex flex-1 flex-col gap-5 pt-4"
         onSubmit={(event) => {
           event.preventDefault();
           void enter();
@@ -104,7 +104,7 @@ function SignIn(): ReactElement {
         >
           <ArrowLeft className="size-5" />
         </Link>
-        <h1 className="font-display text-[1.75rem] font-semibold">Entrar no Prumo</h1>
+        <h1 className="font-display text-[clamp(1.45rem,6.5vw,1.75rem)] font-semibold">Entrar no Prumo</h1>
         <div className="flex flex-col gap-2">
           <label htmlFor="login" className="text-sm text-suave">
             E-mail ou celular

@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { useBankConnect } from "@/components/prumo/bank-connect";
-import { Button, Glass, Initial, Problem, Screen } from "@/components/prumo/ui";
+import { AgentPicker } from "@/components/prumo/agent-picker";
+import { Button, Glass, Problem, Screen } from "@/components/prumo/ui";
 import { supabase } from "@/integrations/supabase/client";
 import { isValidCpf, maskCpf } from "@/lib/core/cpf";
 import type { OnboardingStep } from "@/lib/core/onboarding";
@@ -20,7 +21,13 @@ import {
 } from "@/lib/core/onboarding";
 import { hidePhone, maskPhone, toE164 } from "@/lib/core/phone-mask";
 import { meOptions } from "@/lib/data/queries";
-import { acceptTerms, finishOnboarding, saveContact, saveCpf } from "@/lib/data/profile.functions";
+import {
+  acceptTerms,
+  checkSignupField,
+  finishOnboarding,
+  saveContact,
+  saveCpf,
+} from "@/lib/data/profile.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/cadastro")({
@@ -41,15 +48,18 @@ export const Route = createFileRoute("/cadastro")({
 const FIELD =
   "h-14 w-full rounded-field border border-input bg-black/20 px-4 font-display text-xl text-foreground outline-hidden placeholder:text-suave/60 focus-visible:border-lima";
 
-const AGENTS = [
-  { id: "nick", name: "Nick", color: "bg-coral", text: "Direto ao ponto, números primeiro." },
-  {
-    id: "julia",
-    name: "Julia",
-    color: "bg-lilas",
-    text: "Explica com calma e sugere próximos passos.",
-  },
-] as const;
+const CPF_MASKED_LENGTH = 14;
+
+const FORMAT_PROBLEM: Readonly<Record<OnboardingStep, string>> = {
+  nome: "Digite seu nome, com pelo menos 2 letras.",
+  cpf: "Esse CPF não é válido. Confira os números.",
+  email: "Esse e-mail não parece certo. Confira se tem @ e o domínio.",
+  celular: "Use um celular com DDD, como (11) 98765-4321.",
+  senha: `A senha precisa ter pelo menos ${String(MIN_PASSWORD)} caracteres.`,
+  termos: "",
+  agente: "",
+  banco: "",
+};
 
 const COPY: Readonly<Record<OnboardingStep, { readonly title: string; readonly hint: string }>> = {
   nome: {
@@ -123,6 +133,8 @@ function SignUp(): ReactElement {
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState("");
   const [resumed, setResumed] = useState(false);
+  // Campo que a pessoa já saiu (blur): a partir daí o erro de formato aparece na hora.
+  const [touched, setTouched] = useState(false);
 
   // Quem já tem login continua do passo que falta.
   useEffect(() => {
@@ -157,6 +169,7 @@ function SignUp(): ReactElement {
     const next = order[index + 1];
     if (next !== undefined) {
       setProblem("");
+      setTouched(false);
       setStep(next);
     }
   }
@@ -166,6 +179,7 @@ function SignUp(): ReactElement {
     const previous = order[index - 1];
     if (previous !== undefined) {
       setProblem("");
+      setTouched(false);
       setStep(previous);
     }
   }
@@ -223,21 +237,28 @@ function SignUp(): ReactElement {
         }
         goNext();
       } else if (step === "cpf") {
-        if (signedIn) {
-          const saved = await saveCpf({ data: { cpf } });
-          if (!saved.ok) {
-            setProblem(saved.problem ?? "");
-            return;
-          }
+        const saved = signedIn
+          ? await saveCpf({ data: { cpf } })
+          : await checkSignupField({ data: { field: "cpf", value: cpf } });
+        if (!saved.ok) {
+          setProblem(saved.problem ?? "");
+          return;
+        }
+        goNext();
+      } else if (step === "email") {
+        const checked = await checkSignupField({ data: { field: "email", value: email } });
+        if (!checked.ok) {
+          setProblem(checked.problem ?? "");
+          return;
         }
         goNext();
       } else if (step === "celular") {
-        if (signedIn) {
-          const saved = await saveContact({ data: { phone } });
-          if (!saved.ok) {
-            setProblem(saved.problem ?? "");
-            return;
-          }
+        const saved = signedIn
+          ? await saveContact({ data: { phone } })
+          : await checkSignupField({ data: { field: "celular", value: phone } });
+        if (!saved.ok) {
+          setProblem(saved.problem ?? "");
+          return;
         }
         goNext();
       } else if (step === "senha") {
@@ -261,6 +282,8 @@ function SignUp(): ReactElement {
       } else {
         goNext();
       }
+    } catch {
+      setProblem("Não deu para conferir agora. Verifique a internet e tente de novo.");
     } finally {
       setPending(false);
     }
@@ -286,6 +309,21 @@ function SignUp(): ReactElement {
     return checks[step];
   }
 
+  // Erro de formato mostrado no próprio campo, antes de tentar seguir.
+  function typedProblem(): string {
+    const filled: Readonly<Record<OnboardingStep, boolean>> = {
+      nome: touched && name.trim() !== "",
+      cpf: cpf.length === CPF_MASKED_LENGTH || (touched && cpf !== ""),
+      email: touched && email !== "",
+      celular: touched && phone !== "",
+      senha: touched && password !== "",
+      termos: false,
+      agente: false,
+      banco: false,
+    };
+    return filled[step] && !valid() ? FORMAT_PROBLEM[step] : "";
+  }
+
   if (!session.ready || (signedIn && !resumed)) {
     return <Screen nav={false}>{null}</Screen>;
   }
@@ -298,7 +336,7 @@ function SignUp(): ReactElement {
     <Screen nav={false} className="px-6">
       <form
         noValidate
-        className="flex min-h-dvh flex-col gap-5 pt-4 pb-6"
+        className="flex flex-1 flex-col gap-5 pt-4 pb-2"
         onSubmit={(event) => {
           event.preventDefault();
           if (step !== "banco" && valid()) {
@@ -341,7 +379,7 @@ function SignUp(): ReactElement {
           </span>
         </div>
 
-        <h1 className="font-display text-[1.75rem] leading-tight font-semibold">
+        <h1 className="font-display text-[clamp(1.45rem,6.5vw,1.75rem)] leading-tight font-semibold">
           <label htmlFor={step}>{copy.title}</label>
         </h1>
         <p className="text-sm text-claro">{copy.hint}</p>
@@ -354,9 +392,13 @@ function SignUp(): ReactElement {
               autoComplete="given-name"
               placeholder="Seu nome"
               className={FIELD}
+              onBlur={() => {
+                setTouched(true);
+              }}
               value={name}
               onChange={(event) => {
                 setName(event.target.value);
+                setProblem("");
               }}
             />
           ) : null}
@@ -367,9 +409,13 @@ function SignUp(): ReactElement {
               inputMode="numeric"
               placeholder="000.000.000-00"
               className={FIELD}
+              onBlur={() => {
+                setTouched(true);
+              }}
               value={cpf}
               onChange={(event) => {
                 setCpf(maskCpf(event.target.value));
+                setProblem("");
               }}
             />
           ) : null}
@@ -381,9 +427,13 @@ function SignUp(): ReactElement {
               autoComplete="email"
               placeholder="voce@email.com"
               className={FIELD}
+              onBlur={() => {
+                setTouched(true);
+              }}
               value={email}
               onChange={(event) => {
                 setEmail(event.target.value);
+                setProblem("");
               }}
             />
           ) : null}
@@ -396,9 +446,13 @@ function SignUp(): ReactElement {
               autoComplete="tel-national"
               placeholder="(11) 98765-4321"
               className={FIELD}
+              onBlur={() => {
+                setTouched(true);
+              }}
               value={phone}
               onChange={(event) => {
                 setPhone(maskPhone(event.target.value));
+                setProblem("");
               }}
             />
           ) : null}
@@ -410,9 +464,13 @@ function SignUp(): ReactElement {
                 autoFocus
                 autoComplete="new-password"
                 className={FIELD}
+                onBlur={() => {
+                  setTouched(true);
+                }}
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value);
+                  setProblem("");
                 }}
               />
               <span className="text-xs text-suave">
@@ -454,32 +512,7 @@ function SignUp(): ReactElement {
           ) : null}
           {step === "agente" ? (
             <div className="flex flex-col gap-3">
-              <div
-                id="agente"
-                role="radiogroup"
-                aria-label="Agente"
-                className="grid grid-cols-2 gap-3"
-              >
-                {AGENTS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={agent === item.id}
-                    onClick={() => {
-                      setAgent(item.id);
-                    }}
-                    className={cn(
-                      "glass flex cursor-pointer flex-col items-start gap-2 rounded-card p-4 text-left",
-                      agent === item.id ? "border-2 border-lima" : "border-2",
-                    )}
-                  >
-                    <Initial name={item.name} color={item.color} size="lg" />
-                    <span className="font-semibold">{item.name}</span>
-                    <span className="text-xs text-suave">{item.text}</span>
-                  </button>
-                ))}
-              </div>
+              <AgentPicker value={agent} onChange={setAgent} />
               <Glass className="flex items-center justify-between gap-3">
                 <div>
                   <div className="text-sm font-semibold">Conversar pelo WhatsApp</div>
@@ -528,7 +561,7 @@ function SignUp(): ReactElement {
           ) : null}
         </StepBody>
 
-        <Problem text={problem} />
+        <Problem text={problem === "" ? typedProblem() : problem} />
         {step === "banco" ? null : (
           <Button type="submit" className="mt-auto" disabled={!valid() || pending}>
             {pending ? (

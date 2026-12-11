@@ -41,6 +41,58 @@ export const saveCpf = createServerFn({ method: "POST" })
       : { ok: false, problem: "Não deu para salvar agora. Tente de novo." };
   });
 
+const fieldSchema = z.object({
+  field: z.enum(["cpf", "email", "celular"]),
+  value: z.string().max(200),
+});
+
+// Confere um campo do cadastro na própria tela (formato e se já tem conta), antes de seguir.
+// Usado antes de a conta existir; depois do login, saveCpf e saveContact fazem a mesma conferência.
+export const checkSignupField = createServerFn({ method: "POST" })
+  .validator((data) => fieldSchema.parse(data))
+  .handler(async ({ data }): Promise<Saved> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (data.field === "cpf") {
+      if (!isValidCpf(data.value)) {
+        return { ok: false, problem: "Esse CPF não é válido. Confira os números." };
+      }
+      const { hashDocument } = await import("@/lib/server/secrets.server");
+      const { data: other } = await supabaseAdmin
+        .from("profiles")
+        .select("user_id")
+        .eq("cpf_hash", hashDocument(data.value))
+        .maybeSingle();
+      return other === null
+        ? { ok: true, problem: null }
+        : { ok: false, problem: "Esse CPF já tem uma conta no Prumo. Entre com ela." };
+    }
+    if (data.field === "email") {
+      if (!isValidEmail(data.value)) {
+        return { ok: false, problem: "Esse e-mail não parece certo." };
+      }
+      const { data: other } = await supabaseAdmin
+        .from("profiles")
+        .select("user_id")
+        .eq("email", data.value.trim().toLowerCase())
+        .maybeSingle();
+      return other === null
+        ? { ok: true, problem: null }
+        : { ok: false, problem: "Já existe uma conta com esse e-mail. Entre com ela." };
+    }
+    const phone = toE164(data.value);
+    if (phone === null) {
+      return { ok: false, problem: "Use um celular com DDD, como (11) 98765-4321." };
+    }
+    const { data: other } = await supabaseAdmin
+      .from("profiles")
+      .select("user_id")
+      .eq("phone_e164", phone)
+      .maybeSingle();
+    return other === null
+      ? { ok: true, problem: null }
+      : { ok: false, problem: "Esse celular já está em outra conta do Prumo." };
+  });
+
 interface ContactUpdate {
   email?: string;
   phone_e164?: string;
@@ -68,6 +120,14 @@ export const saveContact = createServerFn({ method: "POST" })
       const phone = toE164(data.phone);
       if (phone === null) {
         return { ok: false, problem: "Use um celular com DDD, como (11) 98765-4321." };
+      }
+      const { data: other } = await supabaseAdmin
+        .from("profiles")
+        .select("user_id")
+        .eq("phone_e164", phone)
+        .maybeSingle();
+      if (other !== null && other.user_id !== context.userId) {
+        return { ok: false, problem: "Esse celular já está em outra conta do Prumo." };
       }
       update.phone_e164 = phone;
     }
@@ -109,16 +169,14 @@ export const acceptTerms = createServerFn({ method: "POST" })
         .eq("user_id", context.userId)
         .maybeSingle();
       if (profile !== null && profile.phone_e164 !== null) {
-        await supabaseAdmin
-          .from("whatsapp_links")
-          .upsert(
-            {
-              phone_e164: profile.phone_e164,
-              user_id: context.userId,
-              opt_in_at: new Date().toISOString(),
-            },
-            { onConflict: "user_id" },
-          );
+        await supabaseAdmin.from("whatsapp_links").upsert(
+          {
+            phone_e164: profile.phone_e164,
+            user_id: context.userId,
+            opt_in_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id" },
+        );
       }
     }
     return error === null
@@ -194,14 +252,12 @@ export const recordVisit = createServerFn({ method: "POST" })
           .eq("status", "ACTIVE");
         gross = (invs ?? []).reduce((sum, inv) => sum + inv.gross_cents, 0);
       }
-      await supabaseAdmin
-        .from("user_visits")
-        .insert({
-          user_id: context.userId,
-          screen: data.screen,
-          scope: data.scope,
-          portfolio_gross_cents: gross,
-        });
+      await supabaseAdmin.from("user_visits").insert({
+        user_id: context.userId,
+        screen: data.screen,
+        scope: data.scope,
+        portfolio_gross_cents: gross,
+      });
       return {
         previousGrossCents: last?.portfolio_gross_cents ?? null,
         previousAt: last?.seen_at ?? null,

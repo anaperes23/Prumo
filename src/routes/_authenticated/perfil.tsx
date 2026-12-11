@@ -4,6 +4,7 @@ import { ChevronRight, Eye, EyeOff } from "lucide-react";
 import { useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
+import { AgentPicker } from "@/components/prumo/agent-picker";
 import { Button, Glass, Initial, Label, Problem } from "@/components/prumo/ui";
 import { supabase } from "@/integrations/supabase/client";
 import { hideEmail, hidePhone } from "@/lib/core/phone-mask";
@@ -41,7 +42,10 @@ function Profile(): ReactElement {
     queryFn: () => avatarUrl(profile.avatar_path),
   });
   const pending = app.sharing.requestsToMe.length;
-  const agentName = profile.agent === "nick" ? "Nick" : "Julia";
+  // Escolha local: a animação acontece na hora, antes de o banco responder.
+  const [agentChoice, setAgentChoice] = useState<"julia" | "nick">(
+    profile.agent === "nick" ? "nick" : "julia",
+  );
 
   async function update(values: {
     agent?: string;
@@ -137,25 +141,14 @@ function Profile(): ReactElement {
 
       <Glass className="flex flex-col gap-3">
         <Label>Agente e contato</Label>
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <Initial
-              name={agentName}
-              color={agentName === "Nick" ? "bg-coral" : "bg-lilas"}
-              size="sm"
-            />
-            <span className="text-sm">Agente: {agentName}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              void update({ agent: agentName === "Nick" ? "julia" : "nick" });
-            }}
-            className="cursor-pointer text-sm text-lima"
-          >
-            Trocar para {agentName === "Nick" ? "Julia" : "Nick"}
-          </button>
-        </div>
+        <AgentPicker
+          compact
+          value={agentChoice}
+          onChange={(agent) => {
+            setAgentChoice(agent);
+            void update({ agent });
+          }}
+        />
         <div className="text-sm">
           <div>WhatsApp</div>
           <Label>
