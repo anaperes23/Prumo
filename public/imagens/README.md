@@ -5,7 +5,7 @@ e vai junto com o app: nunca coloque aqui fotos ou documentos pessoais.
 
 | Pasta | Para quê | Nome esperado |
 | --- | --- | --- |
-| `agentes/` | Avatar da Julia e do Nick | `julia.png`, `nick.png` (quadradas, 512×512) |
+| `agentes/julia/` e `agentes/nick/` | Uma pasta por agente: avatar e outras imagens dele | `avatar.png` (quadrada, 512×512); outras com nomes livres, ex.: `acenando.png` |
 | `onboarding/` | Ilustrações das telas de cadastro | `boas-vindas.png`, `banco.png`… |
 | `bancos/` | Logo de cada banco, no círculo do banco | `<id do banco>.png` (lista abaixo), quadrada 256×256 |
 | `telas/` | Ilustrações de outras telas (estados vazios, banners) | nome da tela, ex.: `investimentos-vazio.png` |
