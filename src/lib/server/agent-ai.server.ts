@@ -612,7 +612,11 @@ export function askAgent(
   text: string,
   today: string,
 ): Promise<AiReply> {
-  const client = new Anthropic();
+  // Chave da organização (sem workspace) precisa dizer o workspace em ANTHROPIC_WORKSPACE_ID.
+  const workspace = (process.env["ANTHROPIC_WORKSPACE_ID"] ?? "").trim();
+  const client = new Anthropic(
+    workspace === "" ? {} : { defaultHeaders: { "anthropic-workspace-id": workspace } },
+  );
   const ctx: Context = { admin, userId, today, proposal: null };
   const messages: Array<Anthropic.Beta.BetaMessageParam> = [
     ...history.map((turn) => ({ role: turn.role, content: turn.content })),
