@@ -79,7 +79,7 @@ function Painel(): React.JSX.Element {
         </Vidro>
       ) : null}
 
-      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
         <View style={{ flex: 1, gap: 12 }}>
           <Vidro style={quadro} onPress={() => router.push('/contas')}>
             {saldos.bankBrands.length === 0 ? null : (
