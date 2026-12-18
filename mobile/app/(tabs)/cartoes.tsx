@@ -12,6 +12,7 @@ import { formatCents } from '../../../src/lib/core/money';
 import { useApp } from '../../../src/lib/data/app-context';
 import type { CardView } from '../../../src/lib/data/views';
 import { monthName, shortDate, useCards } from '../../../src/lib/data/views';
+import { IconeCategoria } from '../../src/icone-categoria';
 import { Plastico } from '../../src/plastico';
 import { Tela } from '../../src/tela';
 import { cor, raio } from '../../src/theme';
@@ -242,7 +243,8 @@ function Compras({ compras, escondido }: Readonly<{ compras: ReadonlyArray<Trans
       <Rotulo>{todas ? `Todas as compras (${String(compras.length)})` : 'Compras recentes'}</Rotulo>
       {compras.length === 0 ? <Nota>Nenhuma compra recente.</Nota> : null}
       {mostradas.map((tx) => (
-        <View key={tx.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View key={tx.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <IconeCategoria categoria={tx.category_id} />
           <View style={{ flex: 1 }}>
             <Text numberOfLines={1} style={{ color: cor.branco, fontSize: 14 }}>
               {tx.merchant_name ?? tx.description}
