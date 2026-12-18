@@ -16,6 +16,10 @@
       "bundleIdentifier": "seja.prumo",
       "supportsTablet": false,
       "appleTeamId": "W724H8QZVZ"
-    }
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "scheme": "prumo"
   }
 }

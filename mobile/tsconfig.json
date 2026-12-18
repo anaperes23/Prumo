@@ -1,6 +1,12 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "strict": true
-  }
+    "strict": true,
+    "paths": {
+      "@/integrations/supabase/client": ["./src/supabase.ts"],
+      "@/lib/data/scope-store": ["./src/scope-store.ts"],
+      "@/*": ["../src/*"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx", "../src/lib/core/**/*.ts", "../src/lib/data/views.ts", "../src/lib/data/queries.ts", "../src/lib/data/app-context.tsx"]
 }
