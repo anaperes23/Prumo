@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Prumo",
+    "slug": "prumo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#14123a",
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#14123a"
+    },
+    "ios": {
+      "bundleIdentifier": "seja.prumo",
+      "supportsTablet": false,
+      "appleTeamId": "W724H8QZVZ"
+    }
+  }
+}
