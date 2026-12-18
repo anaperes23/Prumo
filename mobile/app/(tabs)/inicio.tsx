@@ -20,6 +20,7 @@ import { COR_ENTRADA, COR_SAIDA } from '../../src/cores-fluxo';
 import { Tela } from '../../src/tela';
 import { cor } from '../../src/theme';
 import { Carteira } from '../../src/carteira';
+import { useSincronizando } from '../../src/sincronizar';
 import { Dinheiro, Linha, LogoBanco, Rosca, Rotulo, Vidro } from '../../src/ui';
 
 function curto(cents: number, escondido: boolean): string {
@@ -61,12 +62,13 @@ function Painel(): React.JSX.Element {
       .toSorted()[0] ?? null;
   const rotuloMes = monthName(mes).slice(0, 3);
   const esc = app.hidden;
+  const atualizando = useSincronizando();
 
   return (
     <View style={{ gap: 14 }}>
       <View style={{ paddingHorizontal: 4, paddingBottom: 4 }}>
         <Text style={estilos.saudacao}>{saudacao}</Text>
-        <Text style={estilos.atualizado}>{updatedLabel(saldos.lastUpdate)}</Text>
+        <Text style={estilos.atualizado}>{atualizando ? 'Atualizando com o Open Finance…' : updatedLabel(saldos.lastUpdate)}</Text>
       </View>
 
       {semBancos ? (
