@@ -5,13 +5,13 @@ import { Pressable, View } from 'react-native';
 import { Text } from '../../src/texto';
 import Svg, { Polygon, Polyline } from 'react-native-svg';
 
-import { todayInSaoPaulo } from '../../../src/lib/core/dates';
-import type { DailyPoint, InvestmentCategoryId, Period } from '../../../src/lib/core/investments';
+import { addDays, todayInSaoPaulo } from '../../../src/lib/core/dates';
+import type { DailyPoint, DailyResult, InvestmentCategoryId, Period } from '../../../src/lib/core/investments';
 import { cdiAccumulated, describeRate, investmentSubtypeName } from '../../../src/lib/core/investments';
 import { formatRatio, formatSignedCents } from '../../../src/lib/core/money';
 import { useApp } from '../../../src/lib/data/app-context';
 import { cdiOptions } from '../../../src/lib/data/queries';
-import { groupInvestments, usePortfolio } from '../../../src/lib/data/views';
+import { groupInvestments, shortDate, usePortfolio } from '../../../src/lib/data/views';
 import { Tela } from '../../src/tela';
 import { cor } from '../../src/theme';
 import { corDaFatia, Dinheiro, Linha, Nota, Rosca, Rotulo, separador, Vazio, Vidro } from '../../src/ui';
@@ -124,6 +124,8 @@ function Conteudo(): React.JSX.Element {
         )}
       </Vidro>
 
+      <HistoricoDiario dias={carteira.daily(addDays(hoje, -30))} escondido={app.hidden} />
+
       {escolhido === null ? (
         <Vidro>
           <Rotulo>Por categoria</Rotulo>
@@ -224,5 +226,49 @@ function Evolucao({ pontos, cdi }: Readonly<{ pontos: ReadonlyArray<DailyPoint>;
         <Linha cor={cor.branco} nome="100% CDI" valor="" />
       </View>
     </View>
+  );
+}
+
+// Histórico dia a dia: rendimento de cada dia contra o dia anterior e o acumulado desde o
+// primeiro dia da lista (ontem +300 e hoje −100 dão 200 acumulados hoje).
+function HistoricoDiario({ dias, escondido }: Readonly<{ dias: ReadonlyArray<DailyResult>; escondido: boolean }>): React.JSX.Element {
+  const [todos, setTodos] = useState(false);
+  const mostrados = todos ? dias : dias.slice(0, 7);
+  const sinal = (cents: number): string => (escondido ? 'R$ •••' : formatSignedCents(cents));
+  const corDo = (cents: number): string => (cents > 0 ? cor.lima : cents < 0 ? cor.coral : cor.claro);
+  return (
+    <Vidro style={{ gap: 0 }}>
+      <Rotulo>Rendimento dia a dia (últimos 30 dias)</Rotulo>
+      {dias.length === 0 ? (
+        <Nota>O histórico aparece a partir do segundo dia com a carteira registrada.</Nota>
+      ) : (
+        <>
+          <View style={{ flexDirection: 'row', paddingTop: 10, paddingBottom: 4 }}>
+            <Text style={{ flex: 1, color: cor.suave, fontSize: 11 }}>Dia</Text>
+            <Text style={{ width: 110, textAlign: 'right', color: cor.suave, fontSize: 11 }}>No dia</Text>
+            <Text style={{ width: 110, textAlign: 'right', color: cor.suave, fontSize: 11 }}>Acumulado</Text>
+          </View>
+          {mostrados.map((d) => {
+            const lacuna = addDays(d.date, -1) !== d.previousDate;
+            return (
+              <View key={d.date} style={[separador, { flexDirection: 'row', alignItems: 'center', minHeight: 48 }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: cor.branco, fontSize: 14 }}>{shortDate(d.date)}</Text>
+                  {lacuna ? <Rotulo>desde {shortDate(d.previousDate)}</Rotulo> : null}
+                </View>
+                <Text style={{ width: 110, textAlign: 'right', color: corDo(d.deltaCents), fontSize: 14, fontWeight: '600' }}>{sinal(d.deltaCents)}</Text>
+                <Text style={{ width: 110, textAlign: 'right', color: corDo(d.accumulatedCents), fontSize: 14 }}>{sinal(d.accumulatedCents)}</Text>
+              </View>
+            );
+          })}
+          {dias.length > 7 ? (
+            <Pressable onPress={() => setTodos(!todos)} style={{ paddingTop: 12 }}>
+              <Text style={{ color: cor.lima, fontSize: 13, fontWeight: '600' }}>{todos ? 'Ver menos' : 'Ver os 30 dias'}</Text>
+            </Pressable>
+          ) : null}
+          <Nota>Rendimento = valor do dia − valor do dia anterior, sem contar aportes e resgates.</Nota>
+        </>
+      )}
+    </Vidro>
   );
 }

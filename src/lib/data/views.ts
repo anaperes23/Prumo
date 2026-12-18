@@ -34,11 +34,17 @@ import {
 } from "@/lib/core/flows";
 import type {
   DailyPoint,
+  DailyResult,
   InvestmentCategoryId,
   PeriodChange,
   Period,
 } from "@/lib/core/investments";
-import { changeForPeriod, INVESTMENT_CATEGORIES, investmentCategory } from "@/lib/core/investments";
+import {
+  changeForPeriod,
+  dailyResults,
+  INVESTMENT_CATEGORIES,
+  investmentCategory,
+} from "@/lib/core/investments";
 import { countsInTotals } from "@/lib/core/items";
 import type { MonthSummary } from "@/lib/core/spending";
 import { summarizeMonth } from "@/lib/core/spending";
@@ -314,6 +320,8 @@ export interface PortfolioView {
   readonly totalCents: number;
   readonly points: ReadonlyArray<DailyPoint>;
   readonly change: (period: Period) => PeriodChange;
+  // Rendimento de cada dia contra o dia anterior, do mais recente para o mais antigo.
+  readonly daily: (fromDate: string) => ReadonlyArray<DailyResult>;
 }
 
 export function usePortfolio(): PortfolioView & {
@@ -338,6 +346,7 @@ export function usePortfolio(): PortfolioView & {
     totalCents,
     points,
     change: (period) => changeForPeriod(points, totalCents, today, period),
+    daily: (fromDate) => dailyResults(points, totalCents, today, fromDate),
     investments,
   };
 }

@@ -2,9 +2,9 @@
 // agente e primeiro banco. Quem já tem login continua do passo que falta.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { ArrowLeft, Check } from 'lucide-react-native';
+import { ArrowLeft } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { isValidCpf, maskCpf } from '../../src/lib/core/cpf';
@@ -12,9 +12,9 @@ import type { OnboardingStep } from '../../src/lib/core/onboarding';
 import { isValidEmail, isValidName, MIN_PASSWORD, nextSignedInStep, ONBOARDING_STEPS, passwordStrength, stepNumber } from '../../src/lib/core/onboarding';
 import { hidePhone, maskPhone, toE164 } from '../../src/lib/core/phone-mask';
 import { meOptions } from '../../src/lib/data/queries';
-import { AGENT_IMAGES } from '../../src/lib/images';
 import { acao } from '../src/api';
 import { useConectar } from '../src/conectar';
+import { EscolhaAgente } from '../src/escolha-agente';
 import { useSessao } from '../src/sessao';
 import { supabase } from '../src/supabase';
 import { Carregando } from '../src/tela';
@@ -57,11 +57,6 @@ const TEXTOS: Readonly<Record<OnboardingStep, { readonly titulo: string; readonl
     dica: 'Você autoriza no app do seu banco. O Prumo só lê seus dados e nunca movimenta dinheiro.',
   },
 };
-
-const AGENTES = [
-  { id: 'julia', nome: 'Julia', texto: 'Explica com calma e sugere próximos passos.' },
-  { id: 'nick', nome: 'Nick', texto: 'Direto ao ponto, números primeiro.' },
-] as const;
 
 export default function Cadastro(): React.JSX.Element {
   const { carregando, sessao } = useSessao();
@@ -396,41 +391,7 @@ export default function Cadastro(): React.JSX.Element {
           ) : null}
           {passo === 'agente' ? (
             <View style={{ gap: 12 }}>
-              <View style={{ flexDirection: 'row', gap: 12 }}>
-                {AGENTES.map((a) => {
-                  const escolhido = agente === a.id;
-                  return (
-                    <Pressable
-                      key={a.id}
-                      onPress={() => setAgente(a.id)}
-                      style={{
-                        flex: 1,
-                        alignItems: 'center',
-                        gap: 8,
-                        padding: 16,
-                        borderRadius: raio.card,
-                        borderWidth: 2,
-                        borderColor: escolhido ? cor.lima : 'transparent',
-                        backgroundColor: escolhido ? 'rgba(200,245,60,0.1)' : cor.vidro,
-                        opacity: escolhido ? 1 : 0.6,
-                        transform: [{ scale: escolhido ? 1.03 : 0.95 }],
-                      }}
-                    >
-                      {escolhido ? (
-                        <View style={{ position: 'absolute', top: 8, right: 8, width: 24, height: 24, borderRadius: 12, backgroundColor: cor.lima, alignItems: 'center', justifyContent: 'center' }}>
-                          <Check size={16} color={cor.tinta} />
-                        </View>
-                      ) : null}
-                      <Image
-                        source={{ uri: `${SITE}${a.id === 'nick' ? AGENT_IMAGES.nick : AGENT_IMAGES.julia}` }}
-                        style={{ width: 80, height: 80, borderRadius: 40, borderWidth: escolhido ? 3 : 0, borderColor: cor.lima, backgroundColor: cor.violeta }}
-                      />
-                      <Text style={{ color: cor.branco, fontWeight: '600' }}>{a.nome}</Text>
-                      <Text style={{ color: cor.suave, fontSize: 12, textAlign: 'center' }}>{a.texto}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              <EscolhaAgente valor={agente} mudar={setAgente} />
               <Vidro style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: cor.branco, fontSize: 14, fontWeight: '600' }}>Conversar pelo WhatsApp</Text>

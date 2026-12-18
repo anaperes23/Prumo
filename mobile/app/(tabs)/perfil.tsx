@@ -7,13 +7,14 @@ import { ChevronRight, Eye, EyeOff } from 'lucide-react-native';
 import { useState } from 'react';
 import { Alert, Image, Pressable, StyleSheet, View } from 'react-native';
 
-import { hideEmail, hidePhone } from '../../../src/lib/core/phone-mask';
+import { hidePhone } from '../../../src/lib/core/phone-mask';
 import { useApp } from '../../../src/lib/data/app-context';
 import { avatarUrl } from '../../../src/lib/data/queries';
 import { updatedLabel, useBalances } from '../../../src/lib/data/views';
 import { supabase } from '../../src/supabase';
 import { acao } from '../../src/api';
 import { useConectar } from '../../src/conectar';
+import { EscolhaAgente } from '../../src/escolha-agente';
 import { Tela } from '../../src/tela';
 import { Text } from '../../src/texto';
 import { cor } from '../../src/theme';
@@ -170,29 +171,24 @@ function Conteudo(): React.JSX.Element {
       </Vidro>
 
       <Vidro style={{ gap: 12 }}>
-        <Rotulo>Agente e contato</Rotulo>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {(['julia', 'nick'] as const).map((opcao) => (
-            <Pressable
-              key={opcao}
-              onPress={() => {
-                setAgente(opcao);
-                void atualizar({ agent: opcao });
-              }}
-              style={[estilos.agente, agente === opcao ? { backgroundColor: cor.lima, borderColor: cor.lima } : null]}
-            >
-              <Text style={{ color: agente === opcao ? cor.tinta : cor.branco, fontWeight: '600' }}>{opcao === 'nick' ? 'Nick' : 'Julia'}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <View>
-          <Text style={{ color: cor.branco, fontSize: 14 }}>WhatsApp</Text>
-          <Rotulo>{perfil.phone_e164 === null ? 'Sem celular' : hidePhone(perfil.phone_e164)}</Rotulo>
-        </View>
-        <View>
-          <Text style={{ color: cor.branco, fontSize: 14 }}>E-mail</Text>
-          <Rotulo>{perfil.email === null ? 'Sem e-mail' : hideEmail(perfil.email)}</Rotulo>
-        </View>
+        <Rotulo>Seu agente</Rotulo>
+        <EscolhaAgente
+          compacto
+          valor={agente}
+          mudar={(opcao) => {
+            setAgente(opcao);
+            void atualizar({ agent: opcao });
+          }}
+        />
+      </Vidro>
+
+      <Vidro style={{ gap: 0 }}>
+        <Rotulo>Contato</Rotulo>
+        <Linha
+          texto="Contatos"
+          onPress={() => router.push('/contatos')}
+          extra={<Rotulo>{perfil.phone_e164 === null ? 'Sem celular' : hidePhone(perfil.phone_e164)}</Rotulo>}
+        />
       </Vidro>
 
       <Vidro style={{ gap: 0 }}>
@@ -243,7 +239,6 @@ const estilos = StyleSheet.create({
   },
   copiar: { backgroundColor: cor.lima, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   linha: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  agente: { flex: 1, height: 44, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
   convite: { color: cor.tinta, backgroundColor: cor.coral, fontSize: 12, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   sair: { height: 52, borderRadius: 999, backgroundColor: cor.vidro, borderWidth: 1, borderColor: cor.vidroBorda, alignItems: 'center', justifyContent: 'center' },
 });

@@ -11,7 +11,7 @@ import { categoryName } from '../../src/lib/core/categories';
 import { addDays, todayInSaoPaulo } from '../../src/lib/core/dates';
 import { inflowGroup, outflowCents, outflowGroup, toFlowTransaction } from '../../src/lib/core/flows';
 import { formatCents } from '../../src/lib/core/money';
-import { useApp, useOwners } from '../../src/lib/data/app-context';
+import { firstName, personName, useApp, useOwners } from '../../src/lib/data/app-context';
 import { accountsOptions, itemsOptions, remindersOptions, transactionsOptions } from '../../src/lib/data/queries';
 import { accountBank, shortDate } from '../../src/lib/data/views';
 import { supabase } from '../src/supabase';
@@ -96,7 +96,7 @@ function Lista({ inicial }: Readonly<{ inicial: Filtro }>): React.JSX.Element {
   const { data: itens } = useSuspenseQuery(itemsOptions(donos));
   const { data: contas } = useSuspenseQuery(accountsOptions(donos));
   const { data: linhas } = useSuspenseQuery(
-    transactionsOptions({ owners: donos, fromDate: addDays(hoje, -DIAS), toDate: null, accountIds: null, categoryId: null }),
+    transactionsOptions({ owners: donos, fromDate: addDays(hoje, -DIAS), toDate: hoje, accountIds: null, categoryId: null }),
   );
   const { data: lembretes } = useSuspenseQuery(remindersOptions(app.userId));
 
@@ -222,6 +222,7 @@ function Lista({ inicial }: Readonly<{ inicial: Filtro }>): React.JSX.Element {
                       </Text>
                       <Text numberOfLines={1} style={{ color: cor.suave, fontSize: 12 }}>
                         {categoryName(a.tx.category_id)} · {a.banco}
+                        {donos.length > 1 ? ` · ${a.tx.user_id === app.userId ? 'Você' : firstName(personName(app.sharing.people, a.tx.user_id))}` : ''}
                       </Text>
                     </View>
                     <Text style={{ fontFamily: 'display', fontWeight: '600', fontSize: 14, color: a.cents >= 0 ? cor.lima : cor.coral }}>

@@ -77,7 +77,7 @@ export function expectedInstallmentsCents(
     .filter(
       (tx) =>
         tx.billId === last.id &&
-        !tx.isCardPayment &&
+        isBillCharge(tx) &&
         tx.amountCents > 0 &&
         tx.installmentNumber !== null &&
         tx.totalInstallments !== null &&
@@ -131,7 +131,7 @@ export function openBillCents(
   return transactions
     .filter(
       (tx) =>
-        !tx.isCardPayment &&
+        isBillCharge(tx) &&
         (until === null || tx.localDate <= until) &&
         (tx.billId === null
           ? from === null || tx.localDate > from || (sameDayOpen && tx.localDate === from)
@@ -177,6 +177,13 @@ const PAYMENT_WORDS = /pag|parcel|quit|entrada|\bfat|\bpg\b|cr[eé]dito/iu;
 
 export function isBillPayment(tx: CardTransaction): boolean {
   return tx.amountCents < 0 && (tx.isCardPayment || PAYMENT_WORDS.test(tx.description ?? ""));
+}
+
+// O que soma na fatura: tudo menos pagamento. A Pluggy marca as parcelas de "Parcelamento de
+// Fatura" (valor positivo, ex.: Nubank) como pagamento de cartão, mas elas são cobradas na fatura.
+// E o "Crédito de parcelamento" (negativo) abate a fatura que foi parcelada, não a aberta.
+export function isBillCharge(tx: CardTransaction): boolean {
+  return !isBillPayment(tx) && !(tx.isCardPayment && tx.amountCents <= 0);
 }
 
 // Situação de uma fatura que já fechou. Qualquer pagamento visível entre o fechamento e as semanas
@@ -322,7 +329,7 @@ export function upcomingBills(
   currentMonth: string,
   months: number,
 ): ReadonlyArray<FutureMonth> {
-  const future = upcoming.filter((tx) => !tx.isCardPayment);
+  const future = upcoming.filter((tx) => isBillCharge(tx));
   if (future.length === 0 || closing === null) {
     return futureInstallments(known, currentMonth, months);
   }

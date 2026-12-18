@@ -36,6 +36,22 @@ async function rows<T>(
   return data ?? [];
 }
 
+// O banco devolve no máximo 1000 linhas por pedido: na visão Nós (duas pessoas, com parcelas
+// futuras) passa disso, e as mais antigas de uma das pessoas sumiam. Lê de 1000 em 1000.
+const PAGE = 1000;
+const MAX_PAGES = 10;
+
+async function allPages<T>(
+  page: (from: number) => PromiseLike<{ data: Array<T> | null; error: unknown }>,
+  index = 0,
+): Promise<Array<T>> {
+  const part = await rows(page(index * PAGE));
+  if (part.length < PAGE || index + 1 >= MAX_PAGES) {
+    return part;
+  }
+  return [...part, ...(await allPages(page, index + 1))];
+}
+
 // Mensagem do erro de login sem perfil (conta apagada ou cadastro quebrado).
 export const PROFILE_MISSING = "Perfil não encontrado.";
 
@@ -213,21 +229,27 @@ export function transactionsOptions(filter: TransactionFilter): Lookup<Array<Tra
       ) {
         return Promise.resolve([]);
       }
-      let query = supabase
-        .from("transactions")
-        .select("*")
-        .in("user_id", [...filter.owners])
-        .gte("local_date", filter.fromDate);
-      if (filter.toDate !== null) {
-        query = query.lte("local_date", filter.toDate);
-      }
-      if (filter.accountIds !== null) {
-        query = query.in("account_id", [...filter.accountIds]);
-      }
-      if (filter.categoryId !== null) {
-        query = query.eq("category_id", filter.categoryId);
-      }
-      return rows(query.order("occurred_at", { ascending: false }).limit(1000));
+      const page = (from: number) => {
+        let query = supabase
+          .from("transactions")
+          .select("*")
+          .in("user_id", [...filter.owners])
+          .gte("local_date", filter.fromDate);
+        if (filter.toDate !== null) {
+          query = query.lte("local_date", filter.toDate);
+        }
+        if (filter.accountIds !== null) {
+          query = query.in("account_id", [...filter.accountIds]);
+        }
+        if (filter.categoryId !== null) {
+          query = query.eq("category_id", filter.categoryId);
+        }
+        return query
+          .order("occurred_at", { ascending: false })
+          .order("id")
+          .range(from, from + PAGE - 1);
+      };
+      return allPages(page);
     },
   };
 }

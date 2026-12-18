@@ -105,3 +105,24 @@ describe("parcelas que o banco ainda vai lançar", () => {
     expect(expectedInstallmentsCents(transactions, bills, "2026-12-11")).toBe(0);
   });
 });
+
+describe("fatura aberta com parcelamento de fatura (Nubank)", () => {
+  const dec: Bill = { id: "dez", dueDate: "2026-12-16", closingDate: "2026-12-08", totalCents: 186_658 };
+
+  it("soma as parcelas do parcelamento de fatura e ignora o crédito de parcelamento", () => {
+    const transactions = [
+      tx("2026-12-08", 1509, { billId: "dez" }),
+      tx("2026-12-14", -144_430, { isCardPayment: true, description: "Pagamento recebido" }),
+      tx("2026-12-14", -42_228, { description: "Crédito de parcelamento" }),
+      tx("2026-12-14", 18_351, {
+        isCardPayment: true,
+        description: "Parcelamento de Fatura",
+        installmentNumber: 1,
+        totalInstallments: 3,
+      }),
+      tx("2026-12-18", 19_483, { description: "Compra", installmentNumber: 3, totalInstallments: 9 }),
+      tx("2026-12-20", -500, { description: "Estorno de compra" }),
+    ];
+    expect(openBillCents(transactions, [dec], "2026-12-18", "2027-01-08")).toBe(18_351 + 19_483 - 500);
+  });
+});
