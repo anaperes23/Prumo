@@ -1,16 +1,10 @@
 // Início nativo: saldo, entradas, saídas, faturas e investimentos (mesmos números do site).
-import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import type { Href } from 'expo-router';
-import { Suspense, useState } from 'react';
-import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { InflowGroupId, OutflowGroupId } from '../../../src/lib/core/flows';
 import { todayInSaoPaulo } from '../../../src/lib/core/dates';
 import { formatCents, formatRatio, formatSignedCents } from '../../../src/lib/core/money';
-import { AppProvider, firstName, personName, useApp } from '../../../src/lib/data/app-context';
+import { firstName, personName, useApp } from '../../../src/lib/data/app-context';
 import {
   currentMonth,
   monthName,
@@ -21,30 +15,10 @@ import {
   useMonthFlows,
   usePortfolio,
 } from '../../../src/lib/data/views';
-import { useSessao } from '../../src/sessao';
+import { COR_ENTRADA, COR_SAIDA } from '../../src/cores-fluxo';
+import { site, Tela } from '../../src/tela';
 import { cor } from '../../src/theme';
-import { Dinheiro, LogoBanco, Rosca, Rotulo, Vidro } from '../../src/ui';
-
-const COR_SAIDA: Readonly<Record<OutflowGroupId, string>> = {
-  mes: cor.lima,
-  faturas: cor.azul,
-  emprestimos: cor.cat5,
-  encargos: cor.branco,
-  aportes: cor.lavanda,
-  transferencias: cor.lilas,
-};
-
-const COR_ENTRADA: Readonly<Record<InflowGroupId, string>> = {
-  salario: cor.lima,
-  pix: cor.azul,
-  rendimentos: cor.branco,
-  reembolsos: cor.cat5,
-  outras: cor.lavanda,
-};
-
-function site(caminho: string): Href {
-  return { pathname: '/site', params: { caminho } };
-}
+import { Dinheiro, Linha, LogoBanco, Rosca, Rotulo, Vidro } from '../../src/ui';
 
 function curto(cents: number, escondido: boolean): string {
   if (escondido) {
@@ -53,57 +27,11 @@ function curto(cents: number, escondido: boolean): string {
   return formatCents(cents).replace('R$ ', '').replace(/,00$/u, '');
 }
 
-function Carregando(): React.JSX.Element {
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 80 }}>
-      <ActivityIndicator color={cor.lima} />
-    </View>
-  );
-}
-
 export default function Inicio(): React.JSX.Element {
-  const { sessao } = useSessao();
-  const queryClient = useQueryClient();
-  const [atualizando, setAtualizando] = useState(false);
-  if (sessao === null) {
-    return <Carregando />;
-  }
   return (
-    <SafeAreaView style={estilos.tela} edges={['top']}>
-      <ScrollView
-        contentContainerStyle={estilos.conteudo}
-        refreshControl={
-          <RefreshControl
-            tintColor={cor.lima}
-            refreshing={atualizando}
-            onRefresh={() => {
-              setAtualizando(true);
-              void queryClient.invalidateQueries().finally(() => {
-                setAtualizando(false);
-              });
-            }}
-          />
-        }
-      >
-        <AppProvider userId={sessao.user.id}>
-          <Suspense fallback={<Carregando />}>
-            <Painel />
-          </Suspense>
-        </AppProvider>
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-function Linha({ cor: bolinha, nome, valor }: Readonly<{ cor: string; nome: string; valor: ReactNode }>): React.JSX.Element {
-  return (
-    <View style={estilos.linha}>
-      <View style={[estilos.bolinha, { backgroundColor: bolinha }]} />
-      <Text numberOfLines={1} style={estilos.linhaNome}>
-        {nome}
-      </Text>
-      <Text style={estilos.linhaValor}>{valor}</Text>
-    </View>
+    <Tela abas>
+      <Painel />
+    </Tela>
   );
 }
 
@@ -205,7 +133,7 @@ function Painel(): React.JSX.Element {
       </View>
 
       {cartoes.length === 0 ? null : (
-        <Vidro style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} onPress={() => router.navigate(site('/cartoes'))}>
+        <Vidro style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} onPress={() => router.navigate('/cartoes')}>
           <View style={{ flex: 1, gap: 4 }}>
             <Rotulo>
               Total em faturas · {cartoes.length} {cartoes.length === 1 ? 'cartão' : 'cartões'}
@@ -236,7 +164,7 @@ function Painel(): React.JSX.Element {
       )}
 
       {carteira.investments.length === 0 ? null : (
-        <Vidro onPress={() => router.navigate(site('/investimentos'))}>
+        <Vidro onPress={() => router.navigate('/investimentos')}>
           <Rotulo>Investimentos</Rotulo>
           <Dinheiro cents={carteira.totalCents} escondido={esc} style={[estilos.valor, { fontSize: 22 }]} />
           {dia.deltaCents === null ? (
@@ -261,16 +189,10 @@ function Painel(): React.JSX.Element {
 }
 
 const estilos = StyleSheet.create({
-  tela: { flex: 1, backgroundColor: cor.tinta },
-  conteudo: { padding: 16, paddingBottom: 32 },
   saudacao: { color: cor.branco, fontSize: 26, fontWeight: '600' },
   atualizado: { color: cor.claro, fontSize: 14, marginTop: 4 },
   valor: { color: cor.branco, fontSize: 17, fontWeight: '600' },
   barra: { flexDirection: 'row', height: 6, gap: 2 },
-  linha: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  bolinha: { width: 8, height: 8, borderRadius: 4 },
-  linhaNome: { flex: 1, color: cor.claro, fontSize: 12 },
-  linhaValor: { color: cor.branco, fontSize: 12, fontWeight: '600' },
   vazioTitulo: { color: cor.branco, fontSize: 16, fontWeight: '600' },
   vazioTexto: { color: cor.suave, fontSize: 13 },
   cartaozinho: {

@@ -167,3 +167,47 @@ const estilos = StyleSheet.create({
   },
   botaoTexto: { color: cor.tinta, fontSize: 16, fontWeight: '700' },
 });
+
+// Linha com bolinha de cor, nome e valor (legendas e listas).
+export function Linha({
+  cor: bolinha,
+  nome,
+  valor,
+  grande = false,
+}: Readonly<{ cor: string; nome: string; valor: ReactNode; grande?: boolean }>): React.JSX.Element {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ width: grande ? 10 : 8, height: grande ? 10 : 8, borderRadius: 5, backgroundColor: bolinha }} />
+      <Text numberOfLines={1} style={{ flex: 1, color: cor.claro, fontSize: grande ? 14 : 12 }}>
+        {nome}
+      </Text>
+      <Text style={{ color: cor.branco, fontSize: grande ? 14 : 12, fontWeight: '600' }}>{valor}</Text>
+    </View>
+  );
+}
+
+export function Titulo({ children }: Readonly<{ children: ReactNode }>): React.JSX.Element {
+  return <Text style={{ color: cor.branco, fontSize: 26, fontWeight: '600', paddingHorizontal: 4 }}>{children}</Text>;
+}
+
+export function Nota({ children }: Readonly<{ children: ReactNode }>): React.JSX.Element {
+  return <Text style={{ color: cor.suave, fontSize: 12, lineHeight: 17 }}>{children}</Text>;
+}
+
+export function Vazio({ titulo, texto }: Readonly<{ titulo: string; texto: string }>): React.JSX.Element {
+  return (
+    <Vidro>
+      <Text style={{ color: cor.branco, fontSize: 16, fontWeight: '600' }}>{titulo}</Text>
+      <Text style={{ color: cor.suave, fontSize: 13 }}>{texto}</Text>
+    </Vidro>
+  );
+}
+
+// Cores das categorias, na ordem do maior para o menor (mesmas do site).
+const FATIAS = [cor.ouro, cor.lilas, cor.coral, cor.azul, cor.menta, cor.rosa, cor.cat5, cor.lavanda];
+
+export function corDaFatia(indice: number): string {
+  return FATIAS[indice % FATIAS.length] ?? cor.lavanda;
+}
+
+export const separador = { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.1)' } as const;
