@@ -17,6 +17,7 @@ import { AGENT_IMAGES } from '../../src/lib/images';
 import { shortDate } from '../../src/lib/data/views';
 import { acao } from '../src/api';
 import { ProtegeErro } from '../src/erro';
+import { Digitando } from '../src/digitando';
 import { Markdown } from '../src/markdown';
 import { useSessao } from '../src/sessao';
 import { Carregando } from '../src/tela';
@@ -187,6 +188,7 @@ function Chat(): React.JSX.Element {
         {mensagens.map((m) => (
           <Mensagem key={m.id} item={m} ocupado={ocupado} escondido={app.hidden} aoDecidir={(aceitar, sempre) => void decidir(m, aceitar, sempre)} agente={{ nome, foto: `${SITE}${nome === 'Nick' ? AGENT_IMAGES.nick : AGENT_IMAGES.julia}` }} />
         ))}
+        {ocupado ? <Digitando nome={nome} foto={`${SITE}${nome === 'Nick' ? AGENT_IMAGES.nick : AGENT_IMAGES.julia}`} /> : null}
       </ScrollView>
 
       <View style={[estilos.rodape, { paddingBottom: Math.max(16, margem.bottom) }]}>
