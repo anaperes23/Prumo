@@ -74,7 +74,7 @@ function useSyncOnEntry(userId: string): void {
     }
     localStorage.setItem(key, String(Date.now()));
     const run = async (): Promise<void> => {
-      const result = await syncMyBanks();
+      const result = await syncMyBanks({ data: { compartilhadas: true } });
       if (result.synced > 0) {
         await queryClient.invalidateQueries();
       }

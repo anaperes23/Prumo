@@ -61,7 +61,7 @@ async function run(action: string, data: Payload): Promise<Response | null> {
     case "banco-atualizar":
       return Response.json({ result: await refreshItem({ data }) });
     case "banco-sincronizar":
-      return Response.json({ result: await syncMyBanks() });
+      return Response.json({ result: await syncMyBanks({ data }) });
     case "banco-desconectar":
       return Response.json({ result: await disconnectItem({ data }) });
     case "recategorizar":

@@ -40,7 +40,7 @@ export function useSincronizarAoEntrar(userId: string | null): void {
       ultima = Date.now();
       marcar(true);
       // Atualiza as telas mesmo sem dado novo: a hora de "Atualizado" no topo muda.
-      void acao<{ synced: number }>('banco-sincronizar')
+      void acao<{ synced: number }>('banco-sincronizar', { compartilhadas: true })
         .then(() => queryClient.invalidateQueries())
         .catch(() => {
           ultima = 0;
