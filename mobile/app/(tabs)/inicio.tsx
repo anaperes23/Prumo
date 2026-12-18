@@ -147,7 +147,7 @@ function Painel(): React.JSX.Element {
             <Rotulo style={{ fontSize: 13 }}>
               Total em faturas · {cartoes.length} {cartoes.length === 1 ? 'cartão' : 'cartões'}
             </Rotulo>
-            <Dinheiro cents={faturas} escondido={esc} style={[estilos.valor, { fontSize: 24 }]} />
+            <Dinheiro cents={faturas} escondido={esc} style={[estilos.valor, { fontSize: 21 }]} />
             {proximo === null ? null : <Rotulo style={{ fontSize: 13 }}>Próximo vencimento {shortDate(proximo)}</Rotulo>}
           </Carteira>
         </Pressable>

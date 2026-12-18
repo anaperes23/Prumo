@@ -14,15 +14,15 @@ export interface CartaoNaCarteira {
   readonly final: string | null;
 }
 
-const FAIXA = 46;
-const SOBREPOE = 12;
+const FAIXA = 38;
+const SOBREPOE = 10;
 const MAXIMO = 4;
 
 export function Carteira({ cartoes, children }: Readonly<{ cartoes: ReadonlyArray<CartaoNaCarteira>; children: React.ReactNode }>): React.JSX.Element {
   const mostrados = cartoes.slice(0, MAXIMO);
   const frente = mostrados.at(-1);
   return (
-    <View style={{ borderRadius: 28, backgroundColor: '#2a2740', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', padding: 12, paddingBottom: 0, overflow: 'hidden' }}>
+    <View style={{ borderRadius: 28, backgroundColor: '#2a2740', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', padding: 10, paddingBottom: 0, overflow: 'hidden' }}>
       <View style={{ paddingHorizontal: 6 }}>
         {mostrados.map((c, i) => (
           <View
@@ -36,7 +36,7 @@ export function Carteira({ cartoes, children }: Readonly<{ cartoes: ReadonlyArra
               alignItems: 'flex-start',
               justifyContent: 'space-between',
               paddingHorizontal: 16,
-              paddingTop: 11,
+              paddingTop: 8,
               shadowColor: '#000',
               shadowOpacity: 0.35,
               shadowRadius: 6,
@@ -44,23 +44,23 @@ export function Carteira({ cartoes, children }: Readonly<{ cartoes: ReadonlyArra
             }}
           >
             <LogoBanco bank={c.banco} name={c.nome} size="xs" />
-            <Text style={{ color: c.banco?.ink ?? cor.branco, fontSize: 19, fontWeight: '600', letterSpacing: 1 }}>•••• {c.final ?? ''}</Text>
+            <Text style={{ color: c.banco?.ink ?? cor.branco, fontSize: 16, fontWeight: '600', letterSpacing: 1 }}>•••• {c.final ?? ''}</Text>
           </View>
         ))}
       </View>
       {/* Bolso da carteira, com a lingueta do cartão da frente. */}
-      <View style={{ marginTop: -SOBREPOE, marginHorizontal: -12, backgroundColor: '#1d1b30', borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 18, paddingTop: 30, paddingBottom: 18, gap: 4 }}>
+      <View style={{ marginTop: -SOBREPOE, marginHorizontal: -10, backgroundColor: '#1d1b30', borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 16, paddingTop: 24, paddingBottom: 14, gap: 4 }}>
         <View
           style={{
             position: 'absolute',
             top: -1,
             alignSelf: 'center',
             left: '50%',
-            marginLeft: -34,
-            width: 68,
-            height: 22,
-            borderBottomLeftRadius: 34,
-            borderBottomRightRadius: 34,
+            marginLeft: -28,
+            width: 56,
+            height: 18,
+            borderBottomLeftRadius: 28,
+            borderBottomRightRadius: 28,
             backgroundColor: frente?.banco?.color ?? cor.violeta,
           }}
         />
