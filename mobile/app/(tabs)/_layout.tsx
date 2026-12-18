@@ -17,7 +17,7 @@ export default function Abas(): React.JSX.Element {
     );
   }
   if (sessao === null) {
-    return <Redirect href="/entrar" />;
+    return <Redirect href="/boas-vindas" />;
   }
   return (
     <Tabs

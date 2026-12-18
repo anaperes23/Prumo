@@ -1,14 +1,15 @@
 // Entrar no Prumo (nativo): e-mail ou celular + senha.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { isValidEmail } from '../../src/lib/core/onboarding';
 import { toE164 } from '../../src/lib/core/phone-mask';
 import { toAccountEmail } from '../../src/lib/phone';
 import { supabase } from '../src/supabase';
-import { cor, raio, SITE } from '../src/theme';
+import { site } from '../src/tela';
+import { cor, raio } from '../src/theme';
 import { Botao } from '../src/ui';
 
 function erroAmigavel(mensagem: string): string {
@@ -61,7 +62,18 @@ export default function Entrar(): React.JSX.Element {
   return (
     <SafeAreaView style={estilos.tela}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={estilos.corpo}>
-        <Text style={estilos.marca}>Prumo</Text>
+        <Pressable
+          hitSlop={12}
+          onPress={() => {
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace('/boas-vindas');
+            }
+          }}
+        >
+          <Text style={estilos.marca}>‹ Voltar</Text>
+        </Pressable>
         <Text style={estilos.titulo}>Entrar no Prumo</Text>
         <View style={estilos.grupo}>
           <Text style={estilos.legenda}>E-mail ou celular</Text>
@@ -102,7 +114,7 @@ export default function Entrar(): React.JSX.Element {
         <View style={{ flex: 1 }} />
         <Pressable
           onPress={() => {
-            void Linking.openURL(`${SITE}/cadastro`);
+            router.push(site('/cadastro'));
           }}
         >
           <Text style={estilos.rodape}>
@@ -117,7 +129,7 @@ export default function Entrar(): React.JSX.Element {
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cor.tinta },
   corpo: { flex: 1, paddingHorizontal: 24, paddingTop: 24, paddingBottom: 16, gap: 20 },
-  marca: { color: cor.lima, fontSize: 18, fontWeight: '700' },
+  marca: { color: cor.lima, fontSize: 16 },
   titulo: { color: cor.branco, fontSize: 28, fontWeight: '600' },
   grupo: { gap: 8 },
   legenda: { color: cor.suave, fontSize: 14 },

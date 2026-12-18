@@ -5,14 +5,14 @@ import { WebView } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 
 import { useSessao } from './sessao';
-import { WEB_SESSION_KEY } from './supabase';
+import { supabase, WEB_SESSION_KEY } from './supabase';
 import { cor, SITE } from './theme';
 
 // Hosts que abrem dentro do app (o site, login do Google, Supabase e o Pluggy Connect).
 const DENTRO = [/(^|\.)sejaprumo\.com$/, /(^|\.)google\.com$/, /(^|\.)supabase\.co$/, /(^|\.)pluggy\.ai$/];
 
 // Páginas do site que já existem nativas: o app troca para a tela nativa.
-const NATIVAS: Readonly<Record<string, string>> = { '/inicio': '/inicio', '/auth': '/entrar' };
+const NATIVAS: Readonly<Record<string, string>> = { '/': '/boas-vindas', '/inicio': '/inicio', '/auth': '/entrar' };
 
 function decidir(req: ShouldStartLoadRequest, caminhoAtual: string): boolean {
   if (!req.url.startsWith('http')) {
@@ -42,6 +42,49 @@ function decidir(req: ShouldStartLoadRequest, caminhoAtual: string): boolean {
 const CSS = 'nav.fixed{display:none!important}a.fixed[href="/conversa"]{display:none!important}';
 const ESCONDER_MENU = `(function(){var s=document.createElement('style');s.textContent=${JSON.stringify(CSS)};(document.head||document.documentElement).appendChild(s);})();`;
 
+// O site conta ao app, quando mudam, a sessão dele e a página aberta (o site troca de página sem
+// recarregar). Assim quem cria conta pelo site já fica logado no app e volta para as telas nativas.
+const OBSERVAR = `(function(){var ultimo='';setInterval(function(){try{var m=JSON.stringify({sessao:localStorage.getItem(${JSON.stringify(WEB_SESSION_KEY)}),caminho:location.pathname});if(m!==ultimo){ultimo=m;window.ReactNativeWebView.postMessage(m);}}catch(e){}},1000);})();true;`;
+
+function texto(valor: unknown): string | null {
+  return typeof valor === 'string' ? valor : null;
+}
+
+async function adotarSessao(sessaoDoSite: string): Promise<void> {
+  const { data } = await supabase.auth.getSession();
+  if (data.session !== null) {
+    return;
+  }
+  const lida: unknown = JSON.parse(sessaoDoSite);
+  if (typeof lida !== 'object' || lida === null || !('access_token' in lida) || !('refresh_token' in lida)) {
+    return;
+  }
+  const acesso = texto(lida.access_token);
+  const renovacao = texto(lida.refresh_token);
+  if (acesso !== null && renovacao !== null) {
+    await supabase.auth.setSession({ access_token: acesso, refresh_token: renovacao });
+  }
+}
+
+async function aoOuvir(mensagem: string, caminhoAtual: string): Promise<void> {
+  const lida: unknown = JSON.parse(mensagem);
+  if (typeof lida !== 'object' || lida === null || !('sessao' in lida) || !('caminho' in lida)) {
+    return;
+  }
+  const sessaoDoSite = texto(lida.sessao);
+  const caminho = texto(lida.caminho);
+  if (sessaoDoSite !== null) {
+    await adotarSessao(sessaoDoSite);
+  } else if (caminho === '/' || caminho === '/auth') {
+    // Saiu da conta pelo site (Perfil): sai no app também.
+    await supabase.auth.signOut();
+  }
+  const nativa = caminho === null ? undefined : NATIVAS[caminho];
+  if (nativa !== undefined && caminho !== caminhoAtual.split('?')[0]) {
+    router.replace(nativa);
+  }
+}
+
 export function TelaDoSite({ caminho }: Readonly<{ caminho: string }>): React.JSX.Element {
   const { sessao } = useSessao();
   const injetar =
@@ -58,6 +101,10 @@ export function TelaDoSite({ caminho }: Readonly<{ caminho: string }>): React.JS
       pullToRefreshEnabled
       setSupportMultipleWindows={false}
       injectedJavaScriptBeforeContentLoaded={injetar}
+      injectedJavaScript={OBSERVAR}
+      onMessage={(evento) => {
+        void aoOuvir(evento.nativeEvent.data, caminho).catch(() => undefined);
+      }}
       onShouldStartLoadWithRequest={(req) => decidir(req, caminho)}
       applicationNameForUserAgent="PrumoApp/1.0"
     />

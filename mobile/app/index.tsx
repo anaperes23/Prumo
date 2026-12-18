@@ -13,5 +13,5 @@ export default function Entrada(): React.JSX.Element {
       </View>
     );
   }
-  return <Redirect href={sessao === null ? '/entrar' : '/inicio'} />;
+  return <Redirect href={sessao === null ? '/boas-vindas' : '/inicio'} />;
 }

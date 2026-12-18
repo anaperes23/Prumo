@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import type { BankBrand } from '../../src/lib/core/banks';
 import { formatCents } from '../../src/lib/core/money';
@@ -211,3 +211,14 @@ export function corDaFatia(indice: number): string {
 }
 
 export const separador = { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.1)' } as const;
+
+// Símbolo do Prumo (cópia do prumo-simbolo.svg do guia da marca).
+export function Logo({ tamanho = 36 }: Readonly<{ tamanho?: number }>): React.JSX.Element {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 120 120">
+      <Rect width={120} height={120} rx={28} fill="#5B2EFF" />
+      <Path d="M34 26H86M60 26V62" stroke="#FFFFFF" strokeWidth={8} strokeLinecap="round" fill="none" />
+      <Path d="M60 54L80 74L60 102L40 74Z" fill="#C8F53C" stroke="#C8F53C" strokeWidth={6} strokeLinejoin="round" />
+    </Svg>
+  );
+}
