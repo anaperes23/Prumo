@@ -27,7 +27,7 @@ function tom(hex: string, fator: number): string {
 
 function Chip(): React.JSX.Element {
   return (
-    <Svg width={46} height={34} viewBox="0 0 46 34">
+    <Svg width={38} height={28} viewBox="0 0 46 34">
       <Defs>
         <SvgGradient id="ouro" x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor="#f4dc8b" />
@@ -49,14 +49,14 @@ function Bandeira({ marca, tinta }: Readonly<{ marca: string | null; tinta: stri
   const nome = (marca ?? '').toUpperCase();
   if (nome.includes('MASTER')) {
     return (
-      <Svg width={52} height={32} viewBox="0 0 52 32">
+      <Svg width={44} height={27} viewBox="0 0 52 32">
         <Circle cx={18} cy={16} r={15} fill="#eb001b" />
         <Circle cx={34} cy={16} r={15} fill="#f79e1b" fillOpacity={0.9} />
       </Svg>
     );
   }
   if (nome.includes('VISA')) {
-    return <Text style={{ color: tinta, fontSize: 26, fontWeight: '700', fontStyle: 'italic', letterSpacing: 1 }}>VISA</Text>;
+    return <Text style={{ color: tinta, fontSize: 22, fontWeight: '700', fontStyle: 'italic', letterSpacing: 1 }}>VISA</Text>;
   }
   if (nome.includes('ELO')) {
     return <Text style={{ color: tinta, fontSize: 24, fontWeight: '700' }}>elo</Text>;
@@ -87,12 +87,12 @@ export function Plastico({
   const base = banco?.color ?? cor.violeta;
   const tinta = banco?.ink ?? cor.branco;
   return (
-    <View style={{ borderRadius: 18, shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 16, shadowOffset: { width: 0, height: 10 } }}>
+    <View style={{ width: '86%', alignSelf: 'center', borderRadius: 18, shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 16, shadowOffset: { width: 0, height: 10 } }}>
       <LinearGradient
         colors={[tom(base, 0.18), base, tom(base, -0.35)]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={{ aspectRatio: 1.586, borderRadius: 18, padding: 20, justifyContent: 'space-between', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }}
+        style={{ aspectRatio: 1.586, borderRadius: 18, padding: 16, justifyContent: 'space-between', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }}
       >
         {/* Brilho do plástico. */}
         <LinearGradient
@@ -110,9 +110,9 @@ export function Plastico({
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Chip />
-          <Nfc size={24} color={tinta} style={{ opacity: 0.8 }} />
+          <Nfc size={20} color={tinta} style={{ opacity: 0.8 }} />
         </View>
-        <Text style={{ color: tinta, fontSize: 19, letterSpacing: 3, fontFamily: 'SpaceGrotesk_500Medium' }}>•••• •••• •••• {final ?? '••••'}</Text>
+        <Text style={{ color: tinta, fontSize: 16, letterSpacing: 2.5, fontFamily: 'SpaceGrotesk_500Medium' }}>•••• •••• •••• {final ?? '••••'}</Text>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text numberOfLines={1} style={{ color: tinta, fontSize: 13, fontWeight: '600', letterSpacing: 1 }}>
