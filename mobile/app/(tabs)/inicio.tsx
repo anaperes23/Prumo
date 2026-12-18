@@ -17,7 +17,7 @@ import {
   usePortfolio,
 } from '../../../src/lib/data/views';
 import { COR_ENTRADA, COR_SAIDA } from '../../src/cores-fluxo';
-import { site, Tela } from '../../src/tela';
+import { Tela } from '../../src/tela';
 import { cor } from '../../src/theme';
 import { Dinheiro, Linha, LogoBanco, Rosca, Rotulo, Vidro } from '../../src/ui';
 
@@ -97,7 +97,7 @@ function Painel(): React.JSX.Element {
             </Rotulo>
           </Vidro>
 
-          <Vidro onPress={() => router.navigate(site('/atividades?filtro=entrada'))}>
+          <Vidro onPress={() => router.push({ pathname: '/atividades', params: { filtro: 'entrada' } })}>
             <Rotulo>Entradas · {rotuloMes}</Rotulo>
             <Text style={[estilos.valor, { color: cor.lima }]}>
               {esc ? 'R$ •••' : `+${formatCents(fluxos.inCents)}`}

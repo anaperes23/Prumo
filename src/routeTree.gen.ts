@@ -28,6 +28,7 @@ import { Route as AuthenticatedInvestimentosRouteImport } from './routes/_authen
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as SincronizandoItemIdRouteImport } from './routes/sincronizando.$itemId'
 import { Route as AuthenticatedGastosCategoriaRouteImport } from './routes/_authenticated/gastos_.$categoria'
+import { Route as ApiAppAcaoRouteImport } from './routes/api/app/$acao'
 import { Route as ApiPublicJobsSyncRouteImport } from './routes/api/public/jobs/sync'
 import { Route as ApiPublicPluggyWebhookRouteImport } from './routes/api/public/pluggy/webhook'
 
@@ -128,6 +129,11 @@ const AuthenticatedGastosCategoriaRoute =
     path: '/gastos/$categoria',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiAppAcaoRoute = ApiAppAcaoRouteImport.update({
+  id: '/api/app/$acao',
+  path: '/api/app/$acao',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicJobsSyncRoute = ApiPublicJobsSyncRouteImport.update({
   id: '/api/public/jobs/sync',
   path: '/api/public/jobs/sync',
@@ -158,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/perfil': typeof AuthenticatedPerfilRoute
   '/sincronizando/$itemId': typeof SincronizandoItemIdRoute
   '/gastos/$categoria': typeof AuthenticatedGastosCategoriaRoute
+  '/api/app/$acao': typeof ApiAppAcaoRoute
   '/api/public/jobs/sync': typeof ApiPublicJobsSyncRoute
   '/api/public/pluggy/webhook': typeof ApiPublicPluggyWebhookRoute
 }
@@ -180,6 +187,7 @@ export interface FileRoutesByTo {
   '/perfil': typeof AuthenticatedPerfilRoute
   '/sincronizando/$itemId': typeof SincronizandoItemIdRoute
   '/gastos/$categoria': typeof AuthenticatedGastosCategoriaRoute
+  '/api/app/$acao': typeof ApiAppAcaoRoute
   '/api/public/jobs/sync': typeof ApiPublicJobsSyncRoute
   '/api/public/pluggy/webhook': typeof ApiPublicPluggyWebhookRoute
 }
@@ -204,6 +212,7 @@ export interface FileRoutesById {
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/sincronizando/$itemId': typeof SincronizandoItemIdRoute
   '/_authenticated/gastos_/$categoria': typeof AuthenticatedGastosCategoriaRoute
+  '/api/app/$acao': typeof ApiAppAcaoRoute
   '/api/public/jobs/sync': typeof ApiPublicJobsSyncRoute
   '/api/public/pluggy/webhook': typeof ApiPublicPluggyWebhookRoute
 }
@@ -228,6 +237,7 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/sincronizando/$itemId'
     | '/gastos/$categoria'
+    | '/api/app/$acao'
     | '/api/public/jobs/sync'
     | '/api/public/pluggy/webhook'
   fileRoutesByTo: FileRoutesByTo
@@ -250,6 +260,7 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/sincronizando/$itemId'
     | '/gastos/$categoria'
+    | '/api/app/$acao'
     | '/api/public/jobs/sync'
     | '/api/public/pluggy/webhook'
   id:
@@ -273,6 +284,7 @@ export interface FileRouteTypes {
     | '/_authenticated/perfil'
     | '/sincronizando/$itemId'
     | '/_authenticated/gastos_/$categoria'
+    | '/api/app/$acao'
     | '/api/public/jobs/sync'
     | '/api/public/pluggy/webhook'
   fileRoutesById: FileRoutesById
@@ -287,6 +299,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermosRoute: typeof TermosRoute
   SincronizandoItemIdRoute: typeof SincronizandoItemIdRoute
+  ApiAppAcaoRoute: typeof ApiAppAcaoRoute
   ApiPublicJobsSyncRoute: typeof ApiPublicJobsSyncRoute
   ApiPublicPluggyWebhookRoute: typeof ApiPublicPluggyWebhookRoute
 }
@@ -426,6 +439,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedGastosCategoriaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/app/$acao': {
+      id: '/api/app/$acao'
+      path: '/api/app/$acao'
+      fullPath: '/api/app/$acao'
+      preLoaderRoute: typeof ApiAppAcaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/sync': {
       id: '/api/public/jobs/sync'
       path: '/api/public/jobs/sync'
@@ -482,6 +502,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   TermosRoute: TermosRoute,
   SincronizandoItemIdRoute: SincronizandoItemIdRoute,
+  ApiAppAcaoRoute: ApiAppAcaoRoute,
   ApiPublicJobsSyncRoute: ApiPublicJobsSyncRoute,
   ApiPublicPluggyWebhookRoute: ApiPublicPluggyWebhookRoute,
 }

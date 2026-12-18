@@ -1,17 +1,20 @@
 // Perfil nativo (como no site), com a área de Contas: saldo e bancos conectados.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
+import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { ChevronRight, Eye, EyeOff } from 'lucide-react-native';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { hideEmail, hidePhone } from '../../../src/lib/core/phone-mask';
 import { useApp } from '../../../src/lib/data/app-context';
 import { avatarUrl } from '../../../src/lib/data/queries';
 import { updatedLabel, useBalances } from '../../../src/lib/data/views';
 import { supabase } from '../../src/supabase';
-import { site, Tela } from '../../src/tela';
+import { acao } from '../../src/api';
+import { useConectar } from '../../src/conectar';
+import { Tela } from '../../src/tela';
 import { Text } from '../../src/texto';
 import { cor } from '../../src/theme';
 import { Dinheiro, LogoBanco, Rotulo, separador, Vidro } from '../../src/ui';
@@ -45,6 +48,61 @@ function Conteudo(): React.JSX.Element {
   const [agente, setAgente] = useState<'julia' | 'nick'>(perfil.agent === 'nick' ? 'nick' : 'julia');
   const foto = useQuery({ queryKey: ['avatar', perfil.avatar_path], queryFn: () => avatarUrl(perfil.avatar_path) });
   const convites = app.sharing.requestsToMe.length;
+  const conectar = useConectar();
+  const [problema, setProblema] = useState('');
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
+
+  async function trocarFoto(): Promise<void> {
+    setProblema('');
+    const escolha = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.7 });
+    const imagem = escolha.canceled ? undefined : escolha.assets[0];
+    if (imagem === undefined) {
+      return;
+    }
+    if ((imagem.fileSize ?? 0) > 5 * 1024 * 1024) {
+      setProblema('Escolha uma imagem de até 5 MB.');
+      return;
+    }
+    setEnviandoFoto(true);
+    const caminho = `${app.userId}/foto-${String(Date.now())}`;
+    const bytes = await fetch(imagem.uri).then((r) => r.arrayBuffer());
+    const { error } = await supabase.storage.from('avatars').upload(caminho, bytes, { contentType: imagem.mimeType ?? 'image/jpeg', upsert: true });
+    if (error === null) {
+      if (perfil.avatar_path !== null) {
+        await supabase.storage.from('avatars').remove([perfil.avatar_path]);
+      }
+      await supabase.from('profiles').update({ avatar_path: caminho }).eq('user_id', app.userId);
+      await queryClient.invalidateQueries();
+    } else {
+      setProblema('Não deu para enviar a foto.');
+    }
+    setEnviandoFoto(false);
+  }
+
+  function excluirConta(): void {
+    Alert.alert(
+      'Excluir sua conta?',
+      'Excluir a conta desconecta seus bancos e apaga seus dados do Prumo. Isso não pode ser desfeito.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Excluir',
+          style: 'destructive',
+          onPress: () => {
+            void acao<{ ok: boolean; problem?: string | null }>('conta-excluir')
+              .then(async (r) => {
+                if (r.ok) {
+                  await sair();
+                } else {
+                  setProblema(r.problem ?? 'Não deu para excluir agora.');
+                }
+              })
+              .catch(() => setProblema('Não deu para excluir agora.'));
+          },
+        },
+      ],
+    );
+  }
 
   async function atualizar(valores: { agent?: string; hide_values?: boolean }): Promise<void> {
     await supabase.from('profiles').update(valores).eq('user_id', app.userId);
@@ -60,13 +118,18 @@ function Conteudo(): React.JSX.Element {
   return (
     <>
       <View style={{ alignItems: 'center', gap: 12, paddingTop: 12 }}>
-        {foto.data === null || foto.data === undefined ? (
-          <View style={estilos.inicial}>
-            <Text style={{ color: cor.tinta, fontSize: 26, fontWeight: '700' }}>{(perfil.display_name ?? 'P').trim().charAt(0).toUpperCase()}</Text>
-          </View>
-        ) : (
-          <Image source={{ uri: foto.data }} style={{ width: 64, height: 64, borderRadius: 32 }} />
-        )}
+        <Pressable onPress={() => void trocarFoto()} style={{ opacity: enviandoFoto ? 0.5 : 1 }}>
+          {foto.data === null || foto.data === undefined ? (
+            <View style={estilos.inicial}>
+              <Text style={{ color: cor.tinta, fontSize: 26, fontWeight: '700' }}>{(perfil.display_name ?? 'P').trim().charAt(0).toUpperCase()}</Text>
+            </View>
+          ) : (
+            <Image source={{ uri: foto.data }} style={{ width: 64, height: 64, borderRadius: 32 }} />
+          )}
+        </Pressable>
+        <Pressable onPress={() => void trocarFoto()}>
+          <Text style={{ color: cor.lima, fontSize: 12 }}>{enviandoFoto ? 'Enviando…' : 'Trocar foto'}</Text>
+        </Pressable>
         <Text style={{ color: cor.branco, fontSize: 24, fontWeight: '600', fontFamily: 'display' }}>{perfil.display_name ?? 'Você'}</Text>
         <View style={estilos.id}>
           <Text style={{ color: cor.suave, fontSize: 12 }}>ID Prumo</Text>
@@ -103,7 +166,7 @@ function Conteudo(): React.JSX.Element {
           </View>
         )}
         <Linha texto="Bancos conectados" onPress={() => router.push('/contas')} />
-        <Linha texto="+ Conectar banco" onPress={() => router.push(site('/contas'))} />
+        <Linha texto="+ Conectar banco" onPress={() => conectar.abrir(null)} />
       </Vidro>
 
       <Vidro style={{ gap: 12 }}>
@@ -140,7 +203,7 @@ function Conteudo(): React.JSX.Element {
         </Pressable>
         <Linha
           texto="Conta compartilhada"
-          onPress={() => router.push(site('/compartilhar'))}
+          onPress={() => router.push('/compartilhar')}
           extra={
             convites > 0 ? (
               <Text style={estilos.convite}>
@@ -149,12 +212,16 @@ function Conteudo(): React.JSX.Element {
             ) : undefined
           }
         />
-        <Linha texto="Trocar foto e mais opções" onPress={() => router.push(site('/perfil'))} />
-        <Linha texto="Privacidade" onPress={() => router.push(site('/privacidade'))} />
+        <Linha texto="Privacidade" onPress={() => router.push({ pathname: '/documento', params: { qual: 'privacidade' } })} />
+        <Linha texto="Termos de uso" onPress={() => router.push({ pathname: '/documento', params: { qual: 'termos' } })} />
       </Vidro>
 
+      {problema === '' && conectar.problema === '' ? null : <Text style={{ color: cor.coral, fontSize: 13 }}>{problema === '' ? conectar.problema : problema}</Text>}
       <Pressable onPress={() => void sair()} style={estilos.sair}>
         <Text style={{ color: cor.branco, fontSize: 16, fontWeight: '700' }}>Sair</Text>
+      </Pressable>
+      <Pressable onPress={excluirConta} style={{ alignSelf: 'center', paddingVertical: 8 }}>
+        <Text style={{ color: cor.coral, fontSize: 13 }}>Excluir minha conta</Text>
       </Pressable>
     </>
   );

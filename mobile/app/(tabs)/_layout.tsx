@@ -1,13 +1,16 @@
 // Barra de baixo: Início, Saídas, Contas e Perfil (como no site).
+import { useQuery } from '@tanstack/react-query';
 import { Redirect, Tabs } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 
+import { meOptions } from '../../../src/lib/data/queries';
 import { MenuDeBaixo } from '../../src/menu';
 import { useSessao } from '../../src/sessao';
 import { cor } from '../../src/theme';
 
 export default function Abas(): React.JSX.Element {
   const { carregando, sessao } = useSessao();
+  const eu = useQuery({ ...meOptions(sessao?.user.id ?? ''), enabled: sessao !== null });
   if (carregando) {
     return (
       <View style={{ flex: 1, backgroundColor: cor.tinta, alignItems: 'center', justifyContent: 'center' }}>
@@ -17,6 +20,10 @@ export default function Abas(): React.JSX.Element {
   }
   if (sessao === null) {
     return <Redirect href="/boas-vindas" />;
+  }
+  // Cadastro pela metade: continua do passo que falta.
+  if (eu.data !== undefined && eu.data.profile.onboarding_completed_at === null) {
+    return <Redirect href="/cadastro" />;
   }
   return (
     <Tabs

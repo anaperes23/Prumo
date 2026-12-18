@@ -9,7 +9,6 @@ import { isValidEmail } from '../../src/lib/core/onboarding';
 import { toE164 } from '../../src/lib/core/phone-mask';
 import { toAccountEmail } from '../../src/lib/phone';
 import { supabase } from '../src/supabase';
-import { site } from '../src/tela';
 import { cor, raio } from '../src/theme';
 import { Botao } from '../src/ui';
 
@@ -118,7 +117,7 @@ export default function Entrar(): React.JSX.Element {
         <View style={{ flex: 1 }} />
         <Pressable
           onPress={() => {
-            router.push(site('/cadastro'));
+            router.push('/cadastro');
           }}
         >
           <Text style={estilos.rodape}>

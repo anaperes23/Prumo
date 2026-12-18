@@ -2,7 +2,6 @@
 // dados do usuário (AppProvider) e, nas telas principais, as abas de cima.
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import type { Href } from 'expo-router';
 import { Suspense, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -16,8 +15,26 @@ import { FundoDoTopo, Topo } from './topo';
 import { useSessao } from './sessao';
 import { cor } from './theme';
 
-export function site(caminho: string): Href {
-  return { pathname: '/site', params: { caminho } };
+export function BarraVoltar({ titulo }: Readonly<{ titulo: string }>): React.JSX.Element {
+  return (
+    <View style={estilos.voltar}>
+      <Pressable
+        hitSlop={12}
+        onPress={() => {
+          if (router.canGoBack()) {
+            router.back();
+          } else {
+            router.replace('/inicio');
+          }
+        }}
+      >
+        <Text style={{ color: cor.lima, fontSize: 16 }}>‹ Voltar</Text>
+      </Pressable>
+      <Text numberOfLines={1} style={estilos.voltarTitulo}>
+        {titulo}
+      </Text>
+    </View>
+  );
 }
 
 export function Carregando(): React.JSX.Element {
@@ -39,23 +56,7 @@ export function Tela({
   return (
     <SafeAreaView style={estilos.tela} edges={['top']}>
       <FundoDoTopo />
-      {voltar === undefined ? null : (
-        <View style={estilos.voltar}>
-          <Pressable
-            hitSlop={12}
-            onPress={() => {
-              if (router.canGoBack()) {
-                router.back();
-              }
-            }}
-          >
-            <Text style={{ color: cor.lima, fontSize: 16 }}>‹ Voltar</Text>
-          </Pressable>
-          <Text numberOfLines={1} style={estilos.voltarTitulo}>
-            {voltar}
-          </Text>
-        </View>
-      )}
+      {voltar === undefined ? null : <BarraVoltar titulo={voltar} />}
       <ScrollView
         contentContainerStyle={[estilos.conteudo, voltar === undefined ? { paddingBottom: ALTURA_MENU } : null]}
         refreshControl={

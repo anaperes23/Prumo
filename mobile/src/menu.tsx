@@ -14,7 +14,6 @@ import { AppProvider, useApp } from '../../src/lib/data/app-context';
 import { AGENT_IMAGES } from '../../src/lib/images';
 import { ProtegeErro } from './erro';
 import { useSessao } from './sessao';
-import { site } from './tela';
 import { Text } from './texto';
 import { cor, SITE } from './theme';
 
@@ -54,7 +53,7 @@ function BarraDoAgente(): React.JSX.Element {
   const nome = app.me.profile.agent === 'nick' ? 'Nick' : 'Julia';
   const quem = nome === 'Nick' ? 'o Nick' : 'a Julia';
   return (
-    <Pressable onPress={() => router.push(site('/conversa'))} style={estilos.sombraAgente}>
+    <Pressable onPress={() => router.push('/conversa')} style={estilos.sombraAgente}>
       <LinearGradient colors={[cor.violeta, cor.lilas]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={estilos.agente}>
         <Avatar nome={nome} />
         <View style={{ flex: 1 }}>

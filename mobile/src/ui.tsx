@@ -223,3 +223,56 @@ export function Logo({ tamanho = 36 }: Readonly<{ tamanho?: number }>): React.JS
     </Svg>
   );
 }
+
+// Caixinha de marcar (checkbox) com rótulo.
+export function Marcar({ marcado, rotulo, onPress }: Readonly<{ marcado: boolean; rotulo: string; onPress: () => void }>): React.JSX.Element {
+  return (
+    <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 32 }}>
+      <View
+        style={{
+          width: 18,
+          height: 18,
+          borderRadius: 5,
+          borderWidth: 1,
+          borderColor: marcado ? cor.lima : cor.suave,
+          backgroundColor: marcado ? cor.lima : 'transparent',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {marcado ? <Text style={{ color: cor.tinta, fontSize: 12, fontWeight: '700' }}>✓</Text> : null}
+      </View>
+      <Text style={{ color: cor.branco, fontSize: 14 }}>{rotulo}</Text>
+    </Pressable>
+  );
+}
+
+// Botão secundário (vidro) e de perigo (coral).
+export function BotaoVidro({
+  titulo,
+  onPress,
+  desativado = false,
+  perigo = false,
+}: Readonly<{ titulo: string; onPress: () => void; desativado?: boolean; perigo?: boolean }>): React.JSX.Element {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={desativado}
+      style={({ pressed }) => [
+        {
+          flex: 1,
+          height: 48,
+          borderRadius: 999,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: perigo ? cor.coral : cor.vidro,
+          borderWidth: perigo ? 0 : 1,
+          borderColor: cor.vidroBorda,
+        },
+        desativado || pressed ? { opacity: 0.6 } : null,
+      ]}
+    >
+      <Text style={{ color: perigo ? cor.tinta : cor.branco, fontSize: 15, fontWeight: '700' }}>{titulo}</Text>
+    </Pressable>
+  );
+}

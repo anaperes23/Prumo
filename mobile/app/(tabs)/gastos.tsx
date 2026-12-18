@@ -11,7 +11,7 @@ import { useApp } from '../../../src/lib/data/app-context';
 import type { OutflowItem } from '../../../src/lib/data/views';
 import { currentMonth, monthName, monthYear, shortDate, useMonthFlows, useOpeningBalance } from '../../../src/lib/data/views';
 import { COR_SAIDA } from '../../src/cores-fluxo';
-import { site, Tela } from '../../src/tela';
+import { Tela } from '../../src/tela';
 import { cor } from '../../src/theme';
 import { corDaFatia, Dinheiro, Linha, Nota, Rotulo, separador, Titulo, Vazio, Vidro } from '../../src/ui';
 
@@ -119,7 +119,7 @@ function Conteudo({ mes }: Readonly<{ mes: string }>): React.JSX.Element {
           ))}
           <Pressable
             onPress={() => {
-              router.push(site('/conversa'));
+              router.push('/conversa');
             }}
           >
             <Text style={{ color: cor.lima, fontWeight: '600', fontSize: 14, paddingHorizontal: 4 }}>

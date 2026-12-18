@@ -10,7 +10,6 @@ import { todayInSaoPaulo } from '../../src/lib/core/dates';
 import { personName, useApp } from '../../src/lib/data/app-context';
 import { remindersOptions, unreadOptions } from '../../src/lib/data/queries';
 import { setScope } from './scope-store';
-import { site } from './tela';
 import { Text } from './texto';
 import { cor } from './theme';
 
@@ -65,7 +64,7 @@ export function Topo(): React.JSX.Element {
         </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Visao />
-          <Pressable onPress={() => router.push(site('/atividades'))} style={estilos.sino}>
+          <Pressable onPress={() => router.push('/atividades')} style={estilos.sino}>
             <Bell size={20} color={cor.branco} />
             {novidades === 0 ? null : <View style={estilos.ponto} />}
           </Pressable>

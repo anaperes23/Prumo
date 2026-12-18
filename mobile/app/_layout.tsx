@@ -6,6 +6,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ProvedorConectar } from '../src/conectar';
 import { ProvedorSessao } from '../src/sessao';
 import { cor } from '../src/theme';
 
@@ -30,12 +31,14 @@ export default function Raiz(): React.JSX.Element | null {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <ProvedorSessao>
+          <ProvedorConectar>
           <StatusBar style="light" />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: cor.tinta } }}>
             {/* Logada, o gesto de voltar não leva de volta à boas-vindas nem ao login. */}
             <Stack.Screen name="(tabs)" options={{ gestureEnabled: false, animation: 'fade' }} />
             <Stack.Screen name="boas-vindas" options={{ gestureEnabled: false, animation: 'fade' }} />
           </Stack>
+          </ProvedorConectar>
         </ProvedorSessao>
       </QueryClientProvider>
     </SafeAreaProvider>

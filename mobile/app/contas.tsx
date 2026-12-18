@@ -1,7 +1,9 @@
-// Contas nativa: saldo total e cada banco conectado. Conectar, atualizar e desconectar
-// ainda acontecem na tela do site (o Pluggy Connect roda lá).
+// Contas nativa: saldo total, cada banco conectado e as ações (conectar, atualizar,
+// reconectar, renovar e desconectar). O Pluggy Connect abre dentro do app.
+import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, View } from 'react-native';
 import { Text } from '../src/texto';
 
 import type { AccountRow, ItemRow } from '../../src/integrations/supabase/types';
@@ -10,7 +12,9 @@ import { todayInSaoPaulo } from '../../src/lib/core/dates';
 import { accountKindName, consentWarningDays, itemHealth } from '../../src/lib/core/items';
 import { useApp } from '../../src/lib/data/app-context';
 import { itemBank, updatedLabel, useBalances } from '../../src/lib/data/views';
-import { site, Tela } from '../src/tela';
+import { acao } from '../src/api';
+import { useConectar } from '../src/conectar';
+import { Tela } from '../src/tela';
 import { cor, raio } from '../src/theme';
 import { Botao, Dinheiro, LogoBanco, Rotulo, Vazio, Vidro } from '../src/ui';
 
@@ -22,13 +26,10 @@ export default function Contas(): React.JSX.Element {
   );
 }
 
-function gerenciar(): void {
-  router.push(site('/contas'));
-}
-
 function Conteudo(): React.JSX.Element {
   const app = useApp();
   const saldos = useBalances();
+  const conectar = useConectar();
   return (
     <>
       <Vidro style={{ gap: 4 }}>
@@ -52,7 +53,8 @@ function Conteudo(): React.JSX.Element {
           />
         ))
       )}
-      <Botao titulo="+ Conectar banco" onPress={gerenciar} />
+      {conectar.problema === '' ? null : <Text style={{ color: cor.coral, fontSize: 13 }}>{conectar.problema}</Text>}
+      <Botao titulo={conectar.ocupado ? 'Abrindo…' : '+ Conectar banco'} desativado={conectar.ocupado} onPress={() => conectar.abrir(null)} />
     </>
   );
 }
@@ -63,6 +65,40 @@ function Banco({
   meu,
   escondido,
 }: Readonly<{ item: ItemRow; contas: ReadonlyArray<AccountRow>; meu: boolean; escondido: boolean }>): React.JSX.Element {
+  const conectar = useConectar();
+  const queryClient = useQueryClient();
+  const [aviso, setAviso] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+
+  async function atualizar(): Promise<void> {
+    setOcupado(true);
+    setAviso('');
+    const r = await acao<{ ok: boolean }>('banco-atualizar', { itemId: item.id }).catch(() => null);
+    setAviso(r?.ok === true ? 'Atualização pedida. Os dados chegam em alguns minutos.' : 'Este banco não deixou atualizar agora.');
+    await queryClient.invalidateQueries();
+    setOcupado(false);
+  }
+
+  function desconectar(): void {
+    Alert.alert('Desconectar banco?', 'Os dados deste banco saem do Prumo. Você pode conectar de novo depois.', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Desconectar',
+        style: 'destructive',
+        onPress: () => {
+          setOcupado(true);
+          void acao<{ ok: boolean }>('banco-desconectar', { itemId: item.id })
+            .then((r) => setAviso(r.ok ? '' : 'Não deu para desconectar agora.'))
+            .catch(() => setAviso('Não deu para desconectar agora.'))
+            .finally(() => {
+              setOcupado(false);
+              void queryClient.invalidateQueries();
+            });
+        },
+      },
+    ]);
+  }
+
   const saude = itemHealth({ status: item.status, identityMatch: item.identity_match, consentExpiresAt: item.consent_expires_at });
   const diasConsentimento = consentWarningDays(item.consent_expires_at, todayInSaoPaulo());
   const marca = itemBank(item, contas);
@@ -82,7 +118,7 @@ function Banco({
         <Text style={{ color: cor.claro, fontSize: 12 }}>
           O CPF desta conta é diferente do seu. Para ver contas de outra pessoa, use a conta compartilhada.
         </Text>
-        {meu ? <Acao texto="Gerenciar este banco" onPress={gerenciar} /> : null}
+        {meu ? <Acao texto="Desconectar" onPress={desconectar} /> : null}
       </Vidro>
     );
   }
@@ -131,10 +167,20 @@ function Banco({
           <Text style={{ color: cor.branco, fontSize: 12 }}>
             {diasConsentimento < 0 ? 'Consentimento vencido' : `Consentimento expira em ${String(diasConsentimento)} dias`}
           </Text>
-          {meu ? <Acao texto="Renovar" onPress={gerenciar} /> : null}
+          {meu ? <Acao texto="Renovar" onPress={() => conectar.abrir(item.id)} /> : null}
         </View>
       )}
-      {meu ? <Acao texto={precisaReconectar ? 'Reconectar' : 'Atualizar ou desconectar'} onPress={gerenciar} /> : null}
+      {aviso === '' ? null : <Text style={{ color: cor.claro, fontSize: 12 }}>{aviso}</Text>}
+      {meu ? (
+        <View style={{ flexDirection: 'row', gap: 20, opacity: ocupado ? 0.5 : 1 }}>
+          {precisaReconectar ? (
+            <Acao texto="Reconectar" onPress={() => conectar.abrir(item.id)} />
+          ) : (
+            <Acao texto="Atualizar" onPress={() => void atualizar()} />
+          )}
+          <Acao texto="Desconectar" onPress={desconectar} />
+        </View>
+      ) : null}
     </Vidro>
   );
 }

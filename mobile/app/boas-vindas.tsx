@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../src/texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { site } from '../src/tela';
 import { cor } from '../src/theme';
 import { Botao, Logo } from '../src/ui';
 
@@ -28,7 +27,7 @@ export default function BoasVindas(): React.JSX.Element {
           <Botao
             titulo="Criar conta"
             onPress={() => {
-              router.push(site('/cadastro'));
+              router.push('/cadastro');
             }}
           />
           <Pressable
