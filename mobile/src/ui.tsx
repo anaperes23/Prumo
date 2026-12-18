@@ -1,7 +1,8 @@
 // Peças visuais do app nativo: cartão de vidro, rótulo, valor, logo do banco e o círculo das saídas.
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './texto';
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
@@ -157,7 +158,7 @@ const estilos = StyleSheet.create({
     gap: 8,
   },
   rotulo: { color: cor.suave, fontSize: 12 },
-  dinheiro: { color: cor.branco, fontVariant: ['tabular-nums'] },
+  dinheiro: { color: cor.branco, fontVariant: ['tabular-nums'], fontFamily: 'display', fontWeight: '500' },
   botao: {
     height: 52,
     borderRadius: 999,
@@ -187,7 +188,7 @@ export function Linha({
 }
 
 export function Titulo({ children }: Readonly<{ children: ReactNode }>): React.JSX.Element {
-  return <Text style={{ color: cor.branco, fontSize: 26, fontWeight: '600', paddingHorizontal: 4 }}>{children}</Text>;
+  return <Text style={{ color: cor.branco, fontSize: 26, fontWeight: '600', fontFamily: 'display', paddingHorizontal: 4 }}>{children}</Text>;
 }
 
 export function Nota({ children }: Readonly<{ children: ReactNode }>): React.JSX.Element {

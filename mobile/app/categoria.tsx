@@ -1,6 +1,7 @@
 // Compras de uma categoria no mês (as mesmas que somam a categoria em Saídas).
 import { useLocalSearchParams } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../src/texto';
 
 import { categoryName } from '../../src/lib/core/categories';
 import { useApp } from '../../src/lib/data/app-context';

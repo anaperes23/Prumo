@@ -1,11 +1,10 @@
 // Barra de baixo: Início, Saídas, Contas e Perfil (como no site).
 import { Redirect, Tabs } from 'expo-router';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
+import { MenuDeBaixo } from '../../src/menu';
 import { useSessao } from '../../src/sessao';
 import { cor } from '../../src/theme';
-
-const ICONES: Readonly<Record<string, string>> = { inicio: '⌂', gastos: '↗', contas: '▤', perfil: '◉' };
 
 export default function Abas(): React.JSX.Element {
   const { carregando, sessao } = useSessao();
@@ -21,14 +20,8 @@ export default function Abas(): React.JSX.Element {
   }
   return (
     <Tabs
-      screenOptions={({ route }) => ({
-        headerShown: false,
-        sceneStyle: { backgroundColor: cor.tinta },
-        tabBarStyle: { backgroundColor: cor.tinta, borderTopColor: cor.vidroBorda },
-        tabBarActiveTintColor: cor.lima,
-        tabBarInactiveTintColor: cor.suave,
-        tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 20 }}>{ICONES[route.name] ?? '•'}</Text>,
-      })}
+      tabBar={(props) => <MenuDeBaixo {...props} />}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: cor.tinta } }}
     >
       <Tabs.Screen name="inicio" options={{ title: 'Início' }} />
       <Tabs.Screen name="gastos" options={{ title: 'Saídas' }} />

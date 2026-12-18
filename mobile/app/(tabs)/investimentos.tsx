@@ -1,7 +1,8 @@
 // Investimentos nativo: valor investido, variação por período, evolução × CDI e carteira por categoria.
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../../src/texto';
 import Svg, { Polygon, Polyline } from 'react-native-svg';
 
 import { todayInSaoPaulo } from '../../../src/lib/core/dates';

@@ -1,7 +1,8 @@
 // Entrar no Prumo (nativo): e-mail ou celular + senha.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '../src/texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { isValidEmail } from '../../src/lib/core/onboarding';
@@ -53,6 +54,9 @@ export default function Entrar(): React.JSX.Element {
     const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
     setEnviando(false);
     if (error === null) {
+      if (router.canDismiss()) {
+        router.dismissAll();
+      }
       router.replace('/inicio');
     } else {
       setProblema(erroAmigavel(error.message));
@@ -130,7 +134,7 @@ const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cor.tinta },
   corpo: { flex: 1, paddingHorizontal: 24, paddingTop: 24, paddingBottom: 16, gap: 20 },
   marca: { color: cor.lima, fontSize: 16 },
-  titulo: { color: cor.branco, fontSize: 28, fontWeight: '600' },
+  titulo: { color: cor.branco, fontSize: 28, fontWeight: '600', fontFamily: 'display' },
   grupo: { gap: 8 },
   legenda: { color: cor.suave, fontSize: 14 },
   campo: {

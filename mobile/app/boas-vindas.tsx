@@ -1,6 +1,7 @@
 // Primeira tela (como a do site): marca, frase e os botões Criar conta / Já tenho conta.
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../src/texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { site } from '../src/tela';
@@ -51,8 +52,8 @@ const estilos = StyleSheet.create({
   fundo1: { position: 'absolute', top: -160, left: -160, width: 420, height: 420, borderRadius: 210, backgroundColor: cor.violeta, opacity: 0.35 },
   fundo2: { position: 'absolute', top: 260, right: -180, width: 320, height: 320, borderRadius: 160, backgroundColor: cor.lima, opacity: 0.06 },
   marca: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 24 },
-  nome: { color: cor.branco, fontSize: 20, fontWeight: '600' },
-  titulo: { color: cor.branco, fontSize: 38, lineHeight: 40, fontWeight: '600' },
+  nome: { color: cor.branco, fontSize: 20, fontWeight: '600', fontFamily: 'display' },
+  titulo: { color: cor.branco, fontSize: 38, lineHeight: 40, fontWeight: '600', fontFamily: 'display' },
   texto: { color: cor.claro, fontSize: 16, lineHeight: 22 },
   vidro: {
     height: 52,

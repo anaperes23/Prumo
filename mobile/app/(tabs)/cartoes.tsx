@@ -1,6 +1,7 @@
 // Cartões nativo: total em faturas, escolha do cartão, fatura atual, limite, parcelas e compras.
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../src/texto';
 
 import type { TransactionRow } from '../../../src/integrations/supabase/types';
 import type { BillStatus, CardTransaction } from '../../../src/lib/core/cards';

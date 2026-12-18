@@ -1,7 +1,8 @@
 // Saídas nativa: fluxo de caixa do mês, saídas por tipo e gastos por categoria.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../src/texto';
 
 import type { GroupTotal, OutflowGroupId } from '../../../src/lib/core/flows';
 import { addMonths } from '../../../src/lib/core/dates';
@@ -21,7 +22,7 @@ export default function Saidas(): React.JSX.Element {
   const [mes, setMes] = useState(agora);
   const meses = Array.from({ length: MESES_ATRAS }, (_, i) => addMonths(agora, -i));
   return (
-    <Tela>
+    <Tela topo>
       <Titulo>Saídas</Titulo>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {meses.map((m) => (

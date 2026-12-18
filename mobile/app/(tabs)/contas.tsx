@@ -1,7 +1,8 @@
 // Contas nativa: saldo total e cada banco conectado. Conectar, atualizar e desconectar
 // ainda acontecem na tela do site (o Pluggy Connect roda lá).
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../../src/texto';
 
 import type { AccountRow, ItemRow } from '../../../src/integrations/supabase/types';
 import { isAggregator } from '../../../src/lib/core/banks';
@@ -15,7 +16,7 @@ import { Botao, Dinheiro, LogoBanco, Rotulo, Titulo, Vazio, Vidro } from '../../
 
 export default function Contas(): React.JSX.Element {
   return (
-    <Tela>
+    <Tela topo>
       <Conteudo />
     </Tela>
   );

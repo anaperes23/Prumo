@@ -1,6 +1,7 @@
 // Início nativo: saldo, entradas, saídas, faturas e investimentos (mesmos números do site).
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '../../src/texto';
 
 import { todayInSaoPaulo } from '../../../src/lib/core/dates';
 import { formatCents, formatRatio, formatSignedCents } from '../../../src/lib/core/money';
@@ -181,15 +182,12 @@ function Painel(): React.JSX.Element {
         </Vidro>
       )}
 
-      <Pressable style={estilos.julia} onPress={() => router.navigate(site('/conversa'))}>
-        <Text style={{ color: cor.tinta, fontWeight: '700' }}>Converse com a Julia</Text>
-      </Pressable>
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  saudacao: { color: cor.branco, fontSize: 26, fontWeight: '600' },
+  saudacao: { color: cor.branco, fontSize: 26, fontWeight: '600', fontFamily: 'display' },
   atualizado: { color: cor.claro, fontSize: 14, marginTop: 4 },
   valor: { color: cor.branco, fontSize: 17, fontWeight: '600' },
   barra: { flexDirection: 'row', height: 6, gap: 2 },
@@ -204,12 +202,4 @@ const estilos = StyleSheet.create({
     gap: 6,
   },
   cartaoTexto: { fontSize: 10, fontWeight: '600' },
-  julia: {
-    marginTop: 4,
-    height: 48,
-    borderRadius: 999,
-    backgroundColor: cor.lima,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });

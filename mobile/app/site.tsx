@@ -1,6 +1,7 @@
 // Página do site dentro do app (telas que ainda não são nativas), com botão de voltar.
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../src/texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TelaDoSite } from '../src/tela-do-site';
