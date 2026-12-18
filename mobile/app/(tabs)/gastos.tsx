@@ -11,6 +11,7 @@ import { useApp } from '../../../src/lib/data/app-context';
 import type { OutflowItem } from '../../../src/lib/data/views';
 import { currentMonth, monthName, monthYear, shortDate, useMonthFlows, useOpeningBalance } from '../../../src/lib/data/views';
 import { COR_SAIDA } from '../../src/cores-fluxo';
+import { FluxoDeCaixa } from '../../src/fluxo';
 import { Tela } from '../../src/tela';
 import { cor } from '../../src/theme';
 import { corDaFatia, Dinheiro, Linha, Nota, Rotulo, separador, Titulo, Vazio, Vidro } from '../../src/ui';
@@ -63,7 +64,10 @@ function Conteudo({ mes }: Readonly<{ mes: string }>): React.JSX.Element {
         {fluxos.inCents === 0 && fluxos.outCents === 0 ? (
           <Nota>Ainda não há entradas nem saídas neste mês.</Nota>
         ) : (
-          <Barras entrou={fluxos.inCents} saiu={fluxos.outCents} />
+          <>
+            <FluxoDeCaixa fluxos={fluxos} escondido={app.hidden} abertura={abertura} />
+            <Nota>Arraste para o lado para ver as categorias dos gastos do mês →</Nota>
+          </>
         )}
       </Vidro>
 
@@ -143,21 +147,6 @@ function Numero({ rotulo, valor, tom }: Readonly<{ rotulo: string; valor: string
   );
 }
 
-// Entrou × saiu do mês em duas barras (o diagrama de fluxo do site fica para depois).
-function Barras({ entrou, saiu }: Readonly<{ entrou: number; saiu: number }>): React.JSX.Element {
-  const topo = Math.max(entrou, saiu, 1);
-  return (
-    <View style={{ gap: 6 }}>
-      <View style={estilos.trilhoGrande}>
-        <View style={{ height: 10, borderRadius: 5, width: `${String((entrou / topo) * 100)}%`, backgroundColor: cor.lima }} />
-      </View>
-      <View style={estilos.trilhoGrande}>
-        <View style={{ height: 10, borderRadius: 5, width: `${String((saiu / topo) * 100)}%`, backgroundColor: cor.coral }} />
-      </View>
-    </View>
-  );
-}
-
 // Tipo de saída que abre no toque e mostra o que está somado nele, agrupado pelo rótulo.
 function GrupoDeSaida({
   grupo,
@@ -223,5 +212,4 @@ const estilos = StyleSheet.create({
   nome: { color: cor.branco, fontSize: 15, fontWeight: '500' },
   pct: { color: cor.suave, fontSize: 12, minWidth: 32, textAlign: 'right' },
   trilho: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.1)' },
-  trilhoGrande: { height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.08)' },
 });
