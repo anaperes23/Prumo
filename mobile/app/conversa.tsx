@@ -17,6 +17,7 @@ import { AGENT_IMAGES } from '../../src/lib/images';
 import { shortDate } from '../../src/lib/data/views';
 import { acao } from '../src/api';
 import { ProtegeErro } from '../src/erro';
+import { Markdown } from '../src/markdown';
 import { useSessao } from '../src/sessao';
 import { Carregando } from '../src/tela';
 import { Text } from '../src/texto';
@@ -228,13 +229,13 @@ function Mensagem({
   if (p === null) {
     return (
       <View style={[estilos.balao, estilos.dela]}>
-        <Text style={estilos.balaoTexto}>{item.texto}</Text>
+        <Markdown texto={item.texto} />
       </View>
     );
   }
   return (
     <View style={[estilos.balao, estilos.dela, { gap: 10 }]}>
-      <Text style={estilos.balaoTexto}>{item.texto}</Text>
+      <Markdown texto={item.texto} />
       <Proposta proposta={p} escondido={escondido} />
       {p.action === 'categorizar' && p.status === 'proposta' ? (
         <Pressable onPress={() => setSempre(!sempre)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -324,7 +325,7 @@ const estilos = StyleSheet.create({
     borderColor: cor.vidroBorda,
   },
   chip: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 999, backgroundColor: cor.vidro, borderWidth: 1, borderColor: cor.vidroBorda },
-  balao: { maxWidth: '86%', paddingHorizontal: 14, paddingVertical: 10 },
+  balao: { maxWidth: '90%', paddingHorizontal: 14, paddingVertical: 10 },
   meu: { alignSelf: 'flex-end', backgroundColor: cor.violeta, borderRadius: 18, borderBottomRightRadius: 4 },
   dela: { alignSelf: 'flex-start', backgroundColor: cor.vidro, borderWidth: 1, borderColor: cor.vidroBorda, borderRadius: 18, borderBottomLeftRadius: 4 },
   balaoTexto: { color: cor.branco, fontSize: 14, lineHeight: 20 },

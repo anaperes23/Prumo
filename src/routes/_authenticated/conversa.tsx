@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
 import { AgentAvatar } from "@/components/prumo/agent-avatar";
+import { AgentMarkdown } from "@/components/prumo/markdown";
 import { agentName } from "@/components/prumo/app-header";
 import { Problem } from "@/components/prumo/ui";
 import { categoryName } from "@/lib/core/categories";
@@ -286,11 +287,17 @@ function Message({
     return <Bubble mine>{message.content}</Bubble>;
   }
   if (proposal === null) {
-    return <Bubble mine={false}>{message.content}</Bubble>;
+    return (
+      <Bubble mine={false}>
+        <AgentMarkdown text={message.content} />
+      </Bubble>
+    );
   }
   return (
     <div className="glass flex max-w-[86%] flex-col gap-2.5 self-start rounded-[18px_18px_18px_4px] px-3.5 py-3">
-      <div className="text-sm leading-5">{message.content}</div>
+      <div className="text-sm leading-5">
+        <AgentMarkdown text={message.content} />
+      </div>
       <ProposalCard proposal={proposal} hidden={hidden} />
       {proposal.action === "categorizar" && proposal.status === "proposta" ? (
         <label className="flex items-center gap-2 text-xs text-claro">
