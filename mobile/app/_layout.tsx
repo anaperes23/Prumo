@@ -8,6 +8,8 @@ import { cor } from '../src/theme';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: 1 } } });
 
+export { ErrorBoundary } from 'expo-router';
+
 export default function Raiz(): React.JSX.Element {
   return (
     <SafeAreaProvider>

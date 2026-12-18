@@ -9,6 +9,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppProvider } from '../../src/lib/data/app-context';
+import { ProtegeErro } from './erro';
 import { useSessao } from './sessao';
 import { cor } from './theme';
 
@@ -98,11 +99,13 @@ export function Tela({
         {sessao === null ? (
           <Carregando />
         ) : (
-          <AppProvider userId={sessao.user.id}>
-            <Suspense fallback={<Carregando />}>
-              <View style={{ gap: 12 }}>{children}</View>
-            </Suspense>
-          </AppProvider>
+          <ProtegeErro>
+            <AppProvider userId={sessao.user.id}>
+              <Suspense fallback={<Carregando />}>
+                <View style={{ gap: 12 }}>{children}</View>
+              </Suspense>
+            </AppProvider>
+          </ProtegeErro>
         )}
       </ScrollView>
     </SafeAreaView>
