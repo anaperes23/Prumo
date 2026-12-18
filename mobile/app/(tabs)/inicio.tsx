@@ -55,11 +55,12 @@ function Painel(): React.JSX.Element {
   const semBancos = saldos.items.length === 0;
   const faturas = cartoes.reduce((soma, cartao) => soma + Math.max(0, cartao.billCents), 0);
   const hoje = todayInSaoPaulo();
-  const proximo =
-    cartoes
-      .flatMap((cartao) => [cartao.due, cartao.openDue])
-      .filter((data): data is string => data !== null && data >= hoje)
-      .toSorted()[0] ?? null;
+  // Próximo vencimento entre os cartões e de qual banco ele é.
+  const vencimentos = cartoes
+    .flatMap((cartao) => [cartao.due, cartao.openDue].flatMap((data) => (data !== null && data >= hoje ? [{ data, banco: cartao.bank?.name ?? cartao.bankName }] : [])))
+    .toSorted((a, b) => a.data.localeCompare(b.data));
+  const proximo = vencimentos[0]?.data ?? null;
+  const bancosDoProximo = Array.from(new Set(vencimentos.filter((v) => v.data === proximo).map((v) => v.banco))).join(', ');
   const rotuloMes = monthName(mes).slice(0, 3);
   const esc = app.hidden;
   const atualizando = useSincronizando();
@@ -150,7 +151,7 @@ function Painel(): React.JSX.Element {
               Total em faturas · {cartoes.length} {cartoes.length === 1 ? 'cartão' : 'cartões'}
             </Rotulo>
             <Dinheiro cents={faturas} escondido={esc} style={[estilos.valor, { fontSize: 21 }]} />
-            {proximo === null ? null : <Rotulo style={{ fontSize: 13 }}>Próximo vencimento {shortDate(proximo)}</Rotulo>}
+            {proximo === null ? null : <Rotulo style={{ fontSize: 13 }}>Próximo vencimento {shortDate(proximo)} · {bancosDoProximo}</Rotulo>}
           </Carteira>
         </Pressable>
       )}
