@@ -17,7 +17,6 @@ import { AGENT_IMAGES } from '../../src/lib/images';
 import { shortDate } from '../../src/lib/data/views';
 import { acao } from '../src/api';
 import { ProtegeErro } from '../src/erro';
-import { Digitando } from '../src/digitando';
 import { Markdown } from '../src/markdown';
 import { useSessao } from '../src/sessao';
 import { Carregando } from '../src/tela';
@@ -186,9 +185,8 @@ function Chat(): React.JSX.Element {
         )}
 
         {mensagens.map((m) => (
-          <Mensagem key={m.id} item={m} ocupado={ocupado} escondido={app.hidden} aoDecidir={(aceitar, sempre) => void decidir(m, aceitar, sempre)} />
+          <Mensagem key={m.id} item={m} ocupado={ocupado} escondido={app.hidden} aoDecidir={(aceitar, sempre) => void decidir(m, aceitar, sempre)} agente={{ nome, foto: `${SITE}${nome === 'Nick' ? AGENT_IMAGES.nick : AGENT_IMAGES.julia}` }} />
         ))}
-        {ocupado ? <Digitando nome={nome} foto={`${SITE}${nome === 'Nick' ? AGENT_IMAGES.nick : AGENT_IMAGES.julia}`} /> : null}
       </ScrollView>
 
       <View style={[estilos.rodape, { paddingBottom: Math.max(16, margem.bottom) }]}>
@@ -213,12 +211,31 @@ function Chat(): React.JSX.Element {
   );
 }
 
+// Fotinha e nome do agente no topo de cada resposta.
+function Assinatura({ nome, foto }: Readonly<{ nome: string; foto: string }>): React.JSX.Element {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <LinearGradient colors={[cor.violeta, cor.lilas]} style={{ width: 28, height: 28, borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+        <Image source={{ uri: foto }} style={{ width: 28, height: 28 }} />
+      </LinearGradient>
+      <Text style={{ color: cor.lilas, fontSize: 13, fontWeight: '700' }}>{nome}</Text>
+    </View>
+  );
+}
+
 function Mensagem({
   item,
   ocupado,
   escondido,
   aoDecidir,
-}: Readonly<{ item: Item; ocupado: boolean; escondido: boolean; aoDecidir: (aceitar: boolean, sempre: boolean) => void }>): React.JSX.Element {
+  agente,
+}: Readonly<{
+  item: Item;
+  ocupado: boolean;
+  escondido: boolean;
+  aoDecidir: (aceitar: boolean, sempre: boolean) => void;
+  agente: { nome: string; foto: string };
+}>): React.JSX.Element {
   const [sempre, setSempre] = useState(false);
   if (item.papel === 'user') {
     return (
@@ -230,13 +247,15 @@ function Mensagem({
   const p = item.proposta;
   if (p === null) {
     return (
-      <View style={[estilos.balao, estilos.dela]}>
+      <View style={[estilos.balao, estilos.dela, { gap: 10 }]}>
+        <Assinatura {...agente} />
         <Markdown texto={item.texto} />
       </View>
     );
   }
   return (
     <View style={[estilos.balao, estilos.dela, { gap: 10 }]}>
+      <Assinatura {...agente} />
       <Markdown texto={item.texto} />
       <Proposta proposta={p} escondido={escondido} />
       {p.action === 'categorizar' && p.status === 'proposta' ? (
