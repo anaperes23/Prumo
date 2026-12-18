@@ -5,12 +5,14 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { meOptions } from '../../../src/lib/data/queries';
 import { MenuDeBaixo } from '../../src/menu';
+import { useSincronizarAoEntrar } from '../../src/sincronizar';
 import { useSessao } from '../../src/sessao';
 import { cor } from '../../src/theme';
 
 export default function Abas(): React.JSX.Element {
   const { carregando, sessao } = useSessao();
   const eu = useQuery({ ...meOptions(sessao?.user.id ?? ''), enabled: sessao !== null });
+  useSincronizarAoEntrar(sessao?.user.id ?? null);
   if (carregando) {
     return (
       <View style={{ flex: 1, backgroundColor: cor.tinta, alignItems: 'center', justifyContent: 'center' }}>
