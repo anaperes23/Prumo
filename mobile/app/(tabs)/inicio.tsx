@@ -30,7 +30,7 @@ function curto(cents: number, escondido: boolean): string {
 
 export default function Inicio(): React.JSX.Element {
   return (
-    <Tela abas>
+    <Tela topo>
       <Painel />
     </Tela>
   );
@@ -69,7 +69,7 @@ function Painel(): React.JSX.Element {
       </View>
 
       {semBancos ? (
-        <Vidro onPress={() => router.navigate('/contas')}>
+        <Vidro onPress={() => router.push('/contas')}>
           <Text style={estilos.vazioTitulo}>Nenhum banco conectado</Text>
           <Text style={estilos.vazioTexto}>
             Conecte um banco pelo Open Finance para ver saldos, cartões, entradas, saídas e investimentos.
@@ -80,7 +80,7 @@ function Painel(): React.JSX.Element {
 
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
         <View style={{ flex: 1, gap: 12 }}>
-          <Vidro onPress={() => router.navigate('/contas')}>
+          <Vidro onPress={() => router.push('/contas')}>
             {saldos.bankBrands.length === 0 ? null : (
               <View style={{ flexDirection: 'row' }}>
                 {saldos.bankBrands.slice(0, 5).map((marca, i) => (

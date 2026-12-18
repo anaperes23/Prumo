@@ -4,7 +4,7 @@ import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { ArrowRight, Building2, ChartColumn, House, Sparkles, UserRound } from 'lucide-react-native';
+import { ArrowRight, ChartColumn, ChartLine, CreditCard, House, Sparkles, UserRound } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { Suspense, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
@@ -22,9 +22,10 @@ import { cor, SITE } from './theme';
 export const ALTURA_MENU = 170;
 
 const ITENS: ReadonlyArray<{ readonly nome: string; readonly icone: LucideIcon; readonly tambem: ReadonlyArray<string> }> = [
-  { nome: 'inicio', icone: House, tambem: ['cartoes', 'investimentos'] },
+  { nome: 'inicio', icone: House, tambem: [] },
   { nome: 'gastos', icone: ChartColumn, tambem: [] },
-  { nome: 'contas', icone: Building2, tambem: [] },
+  { nome: 'cartoes', icone: CreditCard, tambem: [] },
+  { nome: 'investimentos', icone: ChartLine, tambem: [] },
   { nome: 'perfil', icone: UserRound, tambem: [] },
 ];
 

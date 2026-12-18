@@ -25,7 +25,7 @@ const PERIODOS: ReadonlyArray<{ readonly id: Period; readonly rotulo: string }> 
 
 export default function Investimentos(): React.JSX.Element {
   return (
-    <Tela abas>
+    <Tela topo>
       <Conteudo />
     </Tela>
   );

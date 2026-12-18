@@ -25,10 +25,9 @@ export default function Abas(): React.JSX.Element {
     >
       <Tabs.Screen name="inicio" options={{ title: 'Início' }} />
       <Tabs.Screen name="gastos" options={{ title: 'Saídas' }} />
-      <Tabs.Screen name="contas" options={{ title: 'Contas' }} />
+      <Tabs.Screen name="cartoes" options={{ title: 'Cartões' }} />
+      <Tabs.Screen name="investimentos" options={{ title: 'Investimentos' }} />
       <Tabs.Screen name="perfil" options={{ title: 'Perfil' }} />
-      <Tabs.Screen name="cartoes" options={{ href: null }} />
-      <Tabs.Screen name="investimentos" options={{ href: null }} />
     </Tabs>
   );
 }

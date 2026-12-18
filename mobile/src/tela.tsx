@@ -30,10 +30,9 @@ export function Carregando(): React.JSX.Element {
 
 export function Tela({
   children,
-  abas = false,
-  topo = abas,
+  topo = false,
   voltar,
-}: Readonly<{ children: ReactNode; abas?: boolean; topo?: boolean; voltar?: string }>): React.JSX.Element {
+}: Readonly<{ children: ReactNode; topo?: boolean; voltar?: string }>): React.JSX.Element {
   const { sessao } = useSessao();
   const queryClient = useQueryClient();
   const [atualizando, setAtualizando] = useState(false);
@@ -78,7 +77,7 @@ export function Tela({
           <ProtegeErro>
             <AppProvider userId={sessao.user.id}>
               <Suspense fallback={<Carregando />}>
-                {topo ? <Topo abas={abas} /> : null}
+                {topo ? <Topo /> : null}
                 <View style={{ gap: 12 }}>{children}</View>
               </Suspense>
             </AppProvider>

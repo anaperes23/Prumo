@@ -1,10 +1,10 @@
-// Topo comum (como o AppHeader do site): avatar → Perfil, visão Eu/Nós, sininho → Atividades
-// e as abas Visão geral, Cartões, Investimentos.
+// Topo comum (como o AppHeader do site): avatar → Perfil, visão Eu/Nós e sininho → Atividades.
+
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, usePathname } from 'expo-router';
+import { router } from 'expo-router';
 import { Bell } from 'lucide-react-native';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { todayInSaoPaulo } from '../../src/lib/core/dates';
 import { personName, useApp } from '../../src/lib/data/app-context';
@@ -13,12 +13,6 @@ import { setScope } from './scope-store';
 import { site } from './tela';
 import { Text } from './texto';
 import { cor } from './theme';
-
-const ABAS: ReadonlyArray<{ readonly nome: string; readonly rota: '/inicio' | '/cartoes' | '/investimentos' }> = [
-  { nome: 'Visão geral', rota: '/inicio' },
-  { nome: 'Cartões', rota: '/cartoes' },
-  { nome: 'Investimentos', rota: '/investimentos' },
-];
 
 export function FundoDoTopo(): React.JSX.Element {
   return (
@@ -56,9 +50,8 @@ function Visao(): React.JSX.Element | null {
   );
 }
 
-export function Topo({ abas }: Readonly<{ abas: boolean }>): React.JSX.Element {
+export function Topo(): React.JSX.Element {
   const app = useApp();
-  const caminho = usePathname();
   const { data: naoLidas } = useSuspenseQuery(unreadOptions(app.userId));
   const { data: lembretes } = useSuspenseQuery(remindersOptions(app.userId));
   const hoje = todayInSaoPaulo();
@@ -78,18 +71,6 @@ export function Topo({ abas }: Readonly<{ abas: boolean }>): React.JSX.Element {
           </Pressable>
         </View>
       </View>
-      {abas ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {ABAS.map((aba) => {
-            const ativa = caminho === aba.rota;
-            return (
-              <Pressable key={aba.rota} onPress={() => router.navigate(aba.rota)} style={[estilos.aba, ativa ? estilos.abaAtiva : null]}>
-                <Text style={{ fontSize: 14, color: ativa ? cor.tinta : cor.branco, fontWeight: ativa ? '600' : '400' }}>{aba.nome}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      ) : null}
     </View>
   );
 }
@@ -100,6 +81,4 @@ const estilos = StyleSheet.create({
   ponto: { position: 'absolute', top: 10, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: cor.lima, borderWidth: 2, borderColor: cor.tinta },
   visao: { flexDirection: 'row', gap: 4, borderRadius: 999, backgroundColor: 'rgba(20,18,58,0.55)', padding: 4 },
   visaoItem: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: 'rgba(255,255,255,0.05)' },
-  aba: { borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
-  abaAtiva: { backgroundColor: cor.branco, borderColor: cor.branco },
 });

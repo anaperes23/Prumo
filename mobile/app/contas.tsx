@@ -2,21 +2,21 @@
 // ainda acontecem na tela do site (o Pluggy Connect roda lá).
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { Text } from '../../src/texto';
+import { Text } from '../src/texto';
 
-import type { AccountRow, ItemRow } from '../../../src/integrations/supabase/types';
-import { isAggregator } from '../../../src/lib/core/banks';
-import { todayInSaoPaulo } from '../../../src/lib/core/dates';
-import { accountKindName, consentWarningDays, itemHealth } from '../../../src/lib/core/items';
-import { useApp } from '../../../src/lib/data/app-context';
-import { itemBank, updatedLabel, useBalances } from '../../../src/lib/data/views';
-import { site, Tela } from '../../src/tela';
-import { cor, raio } from '../../src/theme';
-import { Botao, Dinheiro, LogoBanco, Rotulo, Titulo, Vazio, Vidro } from '../../src/ui';
+import type { AccountRow, ItemRow } from '../../src/integrations/supabase/types';
+import { isAggregator } from '../../src/lib/core/banks';
+import { todayInSaoPaulo } from '../../src/lib/core/dates';
+import { accountKindName, consentWarningDays, itemHealth } from '../../src/lib/core/items';
+import { useApp } from '../../src/lib/data/app-context';
+import { itemBank, updatedLabel, useBalances } from '../../src/lib/data/views';
+import { site, Tela } from '../src/tela';
+import { cor, raio } from '../src/theme';
+import { Botao, Dinheiro, LogoBanco, Rotulo, Vazio, Vidro } from '../src/ui';
 
 export default function Contas(): React.JSX.Element {
   return (
-    <Tela topo>
+    <Tela voltar="Contas">
       <Conteudo />
     </Tela>
   );
@@ -31,7 +31,6 @@ function Conteudo(): React.JSX.Element {
   const saldos = useBalances();
   return (
     <>
-      <Titulo>Saldo em contas</Titulo>
       <Vidro style={{ gap: 4 }}>
         <Rotulo>Saldo em contas</Rotulo>
         <Dinheiro cents={saldos.totalCents} escondido={app.hidden} style={{ fontSize: 28, fontWeight: '600' }} />

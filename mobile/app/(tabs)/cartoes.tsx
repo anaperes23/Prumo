@@ -25,7 +25,7 @@ const STATUS: Readonly<Record<BillStatus, string>> = {
 
 export default function Cartoes(): React.JSX.Element {
   return (
-    <Tela abas>
+    <Tela topo>
       <Conteudo />
     </Tela>
   );
