@@ -32,7 +32,7 @@ function curto(cents: number, escondido: boolean): string {
 
 export default function Inicio(): React.JSX.Element {
   return (
-    <Tela topo>
+    <Tela topo olho>
       <Painel />
     </Tela>
   );

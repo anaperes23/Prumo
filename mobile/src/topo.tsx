@@ -1,15 +1,16 @@
 // Topo comum (como o AppHeader do site): avatar → Perfil, visão Eu/Nós e sininho → Atividades.
 
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { Bell } from 'lucide-react-native';
+import { Bell, Eye, EyeOff } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { todayInSaoPaulo } from '../../src/lib/core/dates';
 import { personName, useApp } from '../../src/lib/data/app-context';
 import { remindersOptions, unreadOptions } from '../../src/lib/data/queries';
 import { setScope } from './scope-store';
+import { supabase } from './supabase';
 import { Text } from './texto';
 import { cor } from './theme';
 
@@ -49,7 +50,29 @@ function Visao(): React.JSX.Element | null {
   );
 }
 
-export function Topo(): React.JSX.Element {
+// Olhinho do Início: mostra ou esconde os valores (o mesmo ajuste de Perfil → Esconder valores).
+function Olho(): React.JSX.Element {
+  const app = useApp();
+  const queryClient = useQueryClient();
+  const escondido = app.me.profile.hide_values;
+  return (
+    <Pressable
+      accessibilityLabel={escondido ? 'Mostrar valores' : 'Esconder valores'}
+      onPress={() => {
+        void supabase
+          .from('profiles')
+          .update({ hide_values: !escondido })
+          .eq('user_id', app.userId)
+          .then(() => queryClient.invalidateQueries());
+      }}
+      style={estilos.sino}
+    >
+      {escondido ? <EyeOff size={20} color={cor.branco} /> : <Eye size={20} color={cor.branco} />}
+    </Pressable>
+  );
+}
+
+export function Topo({ olho = false }: Readonly<{ olho?: boolean }>): React.JSX.Element {
   const app = useApp();
   const { data: naoLidas } = useSuspenseQuery(unreadOptions(app.userId));
   const { data: lembretes } = useSuspenseQuery(remindersOptions(app.userId));
@@ -64,6 +87,7 @@ export function Topo(): React.JSX.Element {
         </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Visao />
+          {olho ? <Olho /> : null}
           <Pressable onPress={() => router.push('/atividades')} style={estilos.sino}>
             <Bell size={20} color={cor.branco} />
             {novidades === 0 ? null : <View style={estilos.ponto} />}
