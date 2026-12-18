@@ -100,22 +100,41 @@ async function daily(): Promise<number> {
   return users.length;
 }
 
+// Agendamento da Vercel (vercel.json): ela chama com GET e manda o segredo CRON_SECRET.
+async function vercelCronRefused(request: Request): Promise<Response | null> {
+  const secret = process.env["CRON_SECRET"] ?? "";
+  if (secret === "") {
+    return new Response("Server configuration error", { status: 500 });
+  }
+  const sent = request.headers.get("authorization") ?? "";
+  const { createHash, timingSafeEqual } = await import("node:crypto");
+  const digest = (value: string): Buffer => createHash("sha256").update(value, "utf8").digest();
+  return timingSafeEqual(digest(sent), digest(`Bearer ${secret}`))
+    ? null
+    : new Response("Unauthorized", { status: 401 });
+}
+
+async function runTask(request: Request): Promise<Response> {
+  const task = new URL(request.url).searchParams.get("tarefa");
+  if (task === "investimentos") {
+    return Response.json({ asked: await refreshInvestments() });
+  }
+  if (task === "diario") {
+    return Response.json({ users: await daily() });
+  }
+  return Response.json({ error: "tarefa desconhecida" }, { status: 400 });
+}
+
 export const Route = createFileRoute("/api/public/jobs/sync")({
   server: {
     handlers: {
+      GET: async ({ request }) => {
+        const refused = await vercelCronRefused(request);
+        return refused ?? runTask(request);
+      },
       POST: async ({ request }) => {
         const refused = await authenticateCronRequest(request);
-        if (refused !== null) {
-          return refused;
-        }
-        const task = new URL(request.url).searchParams.get("tarefa");
-        if (task === "investimentos") {
-          return Response.json({ asked: await refreshInvestments() });
-        }
-        if (task === "diario") {
-          return Response.json({ users: await daily() });
-        }
-        return Response.json({ error: "tarefa desconhecida" }, { status: 400 });
+        return refused ?? runTask(request);
       },
     },
   },

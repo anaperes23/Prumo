@@ -55,6 +55,10 @@ Chamadas com `Authorization: Bearer $LOVABLE_CRON_SECRET` (no computador, rode �
 | A cada 8 horas (até 3 vezes por dia) | `POST /api/public/jobs/sync?tarefa=investimentos` |
 | Uma vez por dia, 23h | `POST /api/public/jobs/sync?tarefa=diario` (fotografia da carteira e CDI) |
 
+Na Vercel, `vercel.json` agenda as duas tarefas uma vez por dia (investimentos às 17h e a
+fotografia às 23h, horário de Brasília). A Vercel chama com `GET` e
+`Authorization: Bearer $CRON_SECRET`: crie a variável `CRON_SECRET` no projeto da Vercel.
+
 ## Estrutura
 
 - `src/lib/core/` — regras de cálculo puras (datas, dinheiro, gastos, cartões, investimentos, bancos, escopo), testadas em `src/test/`

@@ -1,6 +1,6 @@
 // Início nativo: saldo, entradas, saídas, faturas e investimentos (mesmos números do site).
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../src/texto';
 
 import { todayInSaoPaulo } from '../../../src/lib/core/dates';
@@ -19,6 +19,7 @@ import {
 import { COR_ENTRADA, COR_SAIDA } from '../../src/cores-fluxo';
 import { Tela } from '../../src/tela';
 import { cor } from '../../src/theme';
+import { Carteira } from '../../src/carteira';
 import { Dinheiro, Linha, LogoBanco, Rosca, Rotulo, Vidro } from '../../src/ui';
 
 function curto(cents: number, escondido: boolean): string {
@@ -62,14 +63,14 @@ function Painel(): React.JSX.Element {
   const esc = app.hidden;
 
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 14 }}>
       <View style={{ paddingHorizontal: 4, paddingBottom: 4 }}>
         <Text style={estilos.saudacao}>{saudacao}</Text>
         <Text style={estilos.atualizado}>{updatedLabel(saldos.lastUpdate)}</Text>
       </View>
 
       {semBancos ? (
-        <Vidro onPress={() => router.push('/contas')}>
+        <Vidro style={quadro} onPress={() => router.push('/contas')}>
           <Text style={estilos.vazioTitulo}>Nenhum banco conectado</Text>
           <Text style={estilos.vazioTexto}>
             Conecte um banco pelo Open Finance para ver saldos, cartões, entradas, saídas e investimentos.
@@ -80,7 +81,7 @@ function Painel(): React.JSX.Element {
 
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
         <View style={{ flex: 1, gap: 12 }}>
-          <Vidro onPress={() => router.push('/contas')}>
+          <Vidro style={quadro} onPress={() => router.push('/contas')}>
             {saldos.bankBrands.length === 0 ? null : (
               <View style={{ flexDirection: 'row' }}>
                 {saldos.bankBrands.slice(0, 5).map((marca, i) => (
@@ -97,7 +98,7 @@ function Painel(): React.JSX.Element {
             </Rotulo>
           </Vidro>
 
-          <Vidro onPress={() => router.push({ pathname: '/atividades', params: { filtro: 'entrada' } })}>
+          <Vidro style={quadro} onPress={() => router.push({ pathname: '/atividades', params: { filtro: 'entrada' } })}>
             <Rotulo>Entradas · {rotuloMes}</Rotulo>
             <Text style={[estilos.valor, { color: cor.lima }]}>
               {esc ? 'R$ •••' : `+${formatCents(fluxos.inCents)}`}
@@ -114,13 +115,13 @@ function Painel(): React.JSX.Element {
           </Vidro>
         </View>
 
-        <Vidro style={{ flex: 1, alignItems: 'center' }} onPress={() => router.navigate('/gastos')}>
+        <Vidro style={[quadro, { flex: 1, alignItems: 'center' }]} onPress={() => router.navigate('/gastos')}>
           <Rotulo style={{ alignSelf: 'flex-start' }}>Saídas · {rotuloMes}</Rotulo>
           <Rosca
-            tamanho={120}
+            tamanho={140}
             partes={fluxos.outflows.map((grupo) => ({ key: grupo.id, cents: grupo.cents, color: COR_SAIDA[grupo.id] }))}
           >
-            <Text style={{ color: cor.branco, fontSize: 13, fontWeight: '600' }}>
+            <Text style={{ color: cor.branco, fontSize: 15, fontWeight: '600' }}>
               {esc ? 'R$ •••' : formatCents(fluxos.outCents)}
             </Text>
           </Rosca>
@@ -134,40 +135,28 @@ function Painel(): React.JSX.Element {
       </View>
 
       {cartoes.length === 0 ? null : (
-        <Vidro style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} onPress={() => router.navigate('/cartoes')}>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Rotulo>
+        <Pressable onPress={() => router.navigate('/cartoes')} style={({ pressed }) => (pressed ? { opacity: 0.8 } : null)}>
+          <Carteira
+            cartoes={cartoes.map((cartao) => ({
+              id: cartao.account.id,
+              banco: cartao.bank,
+              nome: cartao.bankName,
+              final: cartao.account.number_last4,
+            }))}
+          >
+            <Rotulo style={{ fontSize: 13 }}>
               Total em faturas · {cartoes.length} {cartoes.length === 1 ? 'cartão' : 'cartões'}
             </Rotulo>
-            <Dinheiro cents={faturas} escondido={esc} style={[estilos.valor, { fontSize: 19 }]} />
-            {proximo === null ? null : <Rotulo>Próximo vencimento {shortDate(proximo)}</Rotulo>}
-          </View>
-          <View style={{ width: 160 }}>
-            {cartoes.slice(0, 3).map((cartao, i) => (
-              <View
-                key={cartao.account.id}
-                style={[
-                  estilos.cartaozinho,
-                  { backgroundColor: cartao.bank?.color ?? cor.violeta, marginTop: i === 0 ? 0 : -4 },
-                ]}
-              >
-                <LogoBanco bank={cartao.bank} name={cartao.bankName} size="xs" />
-                <Text numberOfLines={1} style={[estilos.cartaoTexto, { flex: 1, color: cartao.bank?.ink ?? cor.branco }]}>
-                  {cartao.bankName}
-                </Text>
-                <Text style={[estilos.cartaoTexto, { color: cartao.bank?.ink ?? cor.branco }]}>
-                  •••• {cartao.account.number_last4 ?? ''}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </Vidro>
+            <Dinheiro cents={faturas} escondido={esc} style={[estilos.valor, { fontSize: 24 }]} />
+            {proximo === null ? null : <Rotulo style={{ fontSize: 13 }}>Próximo vencimento {shortDate(proximo)}</Rotulo>}
+          </Carteira>
+        </Pressable>
       )}
 
       {carteira.investments.length === 0 ? null : (
-        <Vidro onPress={() => router.navigate('/investimentos')}>
+        <Vidro style={quadro} onPress={() => router.navigate('/investimentos')}>
           <Rotulo>Investimentos</Rotulo>
-          <Dinheiro cents={carteira.totalCents} escondido={esc} style={[estilos.valor, { fontSize: 22 }]} />
+          <Dinheiro cents={carteira.totalCents} escondido={esc} style={[estilos.valor, { fontSize: 26 }]} />
           {dia.deltaCents === null ? (
             <Text style={estilos.vazioTexto}>A variação aparece a partir de amanhã.</Text>
           ) : (
@@ -186,20 +175,14 @@ function Painel(): React.JSX.Element {
   );
 }
 
+// Quadros do Início um pouco maiores que os das outras telas.
+const quadro = { padding: 18, gap: 10 } as const;
+
 const estilos = StyleSheet.create({
   saudacao: { color: cor.branco, fontSize: 26, fontWeight: '600', fontFamily: 'display' },
   atualizado: { color: cor.claro, fontSize: 14, marginTop: 4 },
-  valor: { color: cor.branco, fontSize: 17, fontWeight: '600' },
+  valor: { color: cor.branco, fontSize: 20, fontWeight: '600' },
   barra: { flexDirection: 'row', height: 6, gap: 2 },
   vazioTitulo: { color: cor.branco, fontSize: 16, fontWeight: '600' },
   vazioTexto: { color: cor.suave, fontSize: 13 },
-  cartaozinho: {
-    height: 26,
-    borderRadius: 8,
-    paddingHorizontal: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  cartaoTexto: { fontSize: 10, fontWeight: '600' },
 });

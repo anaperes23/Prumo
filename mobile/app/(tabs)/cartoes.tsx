@@ -12,6 +12,7 @@ import { formatCents } from '../../../src/lib/core/money';
 import { useApp } from '../../../src/lib/data/app-context';
 import type { CardView } from '../../../src/lib/data/views';
 import { monthName, shortDate, useCards } from '../../../src/lib/data/views';
+import { Plastico } from '../../src/plastico';
 import { Tela } from '../../src/tela';
 import { cor, raio } from '../../src/theme';
 import { Dinheiro, LogoBanco, Nota, Rotulo, Vazio, Vidro } from '../../src/ui';
@@ -118,24 +119,18 @@ function Detalhe({ cartao, escondido, posicao }: Readonly<{ cartao: CardView; es
     (f) => f.cents > 0,
   );
   const anteriores = cartao.closedBills.filter(({ bill }) => bill.due_date !== cartao.due).slice(0, 6);
-  const fundo = cartao.bank?.color ?? cor.violeta;
-  const tinta = cartao.bank?.ink ?? cor.branco;
   const minimo = cartao.account.minimum_payment_cents;
   return (
     <>
-      <View style={[estilos.plastico, { backgroundColor: fundo }]}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <LogoBanco bank={cartao.bank} name={cartao.bankName} size="sm" />
-            <Text style={{ color: tinta, fontWeight: '600' }}>{cartao.bank?.name ?? cartao.bankName}</Text>
-          </View>
-          <Text style={{ color: tinta, fontWeight: '600' }}>{cartao.account.brand ?? ''}</Text>
-        </View>
-        <Text style={{ color: tinta, fontSize: 17, letterSpacing: 3 }}>●●●● ●●●● ●●●● {cartao.account.number_last4 ?? '••••'}</Text>
-        <Text style={{ color: tinta, opacity: 0.8, fontSize: 12 }}>
-          {cartao.account.owner_name ?? cartao.account.name ?? ''} · {posicao}
-        </Text>
-      </View>
+      <Plastico
+        banco={cartao.bank}
+        nomeDoBanco={cartao.bankName}
+        final={cartao.account.number_last4}
+        titular={cartao.account.owner_name ?? cartao.account.name}
+        nivel={cartao.account.level}
+        marca={cartao.account.brand}
+        rodape={posicao}
+      />
 
       <Vidro>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -291,7 +286,6 @@ const estilos = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.3)',
   },
   chipAtivo: { borderWidth: 2, borderColor: cor.lima, backgroundColor: 'rgba(200,245,60,0.1)' },
-  plastico: { borderRadius: raio.card, padding: 20, gap: 22 },
   selo: { color: cor.claro, fontSize: 11, backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' },
   pilula: { alignSelf: 'flex-start', color: cor.claro, fontSize: 11, backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' },
   caixa: { backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: raio.campo, paddingHorizontal: 12, paddingVertical: 8 },
